@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5fe640d3b1fec48eebaf85f24ff73909b2f78e628131169dd37d3ea97895e8a2",
+  "pageVersion": "sha256:eed36149f0db0db9f19292182e52b5a1cb98798e2978445a99e9f24149ec794d",
   "claims": [
     {
       "id": "claim_d2cdcf05dd4149bb9ea0a5fb0d1568d8",
@@ -299,10 +299,136 @@
           "version": "repo-lines-v1:sha256:24287b0abdaea0feab7ef708f33a5c3586ce8ca68f42123671e789ee6437258d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExY2Y5ODYxZjhhMGI5MGJkYjMwOTUzMmI4NGVmMTIwMmM5Y2FlZWM1Y2Y1NzAzYjEzOTk1Y2M1YzUxYTg0ZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2MWUzYmZlZjJjZDZhZjhhZTUyYmYxYzNiYjllM2NiYTViYmYwZDI4ZDg1MTBlM2YzYWFjZGI2MWM4ZGJhNWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2MTA1MDc4YTkyMGM3MWQxNzFmYjk5ZWJjYTQ1ZTM1ZWYyZjE2N2QwZWY2MzU0OGNhMTYwMmRiMjViNTczYjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3N2VjOGI3OTAxMWU0ZmM0Yjc5OTQ3ZjYxYmFkOTdhYzBmZGRlYmRjZWVjMjc0ZGE1ZDM2MjMwMGQyYzYxNTIifQ"
         }
       ]
+    },
+    {
+      "id": "claim_6113a68446e84e6c9fd3a1af7a86578a",
+      "statement": "init_chat_model() is a factory function that provides unified instantiation of chat models from any supported provider without explicit imports. It handles provider discovery, dynamic module loading, parameter routing, and optional runtime configuration via LangChain's Runnable system. It accepts a model identifier string in 'provider:model_id' format or bare model name, optional model_provider parameter, configurable_fields for runtime switching, and **kwargs forwarded to provider constructors.",
+      "evidence": [
+        {
+          "resource": "repo://libs/langchain_v1/langchain/chat_models/base.py#L230-L496",
+          "version": "repo-lines-v1:sha256:a47c7ef4a11b26f507c71f77ff14380ecc3090dba9b9ceddd1743b6d6578cd58:eyJzZWxlY3RlZExpbmVDb3VudCI6MjY3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJjMGJkMGU5MWM5OWQ0OGMwMmRmY2I5YjBmZThmMzBkMmExOTU2NGQ0OGNhZDliYWEzODNjMTI2NTE5NWEyMDhlIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJmYTIyMTg5NTViYzNjNjM3ZjRlOWU0MDVkMmNiZjVlOGI4ODUwZGEwMmFkMTgxMzNiNTQzMTU5ZTA5Y2Y0NzNiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJkYmQwZGRjODY4NDU5ZDZiZTdhMDFkZjZmNDg1MDkwZDc4ZWYzZDhjNzM2YjhmNTNiZjE2YWZlMTIyNmU3ODFiIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlMzlhZmQ0OTM3OTc3MGIyM2RkNGEzOGNjZDRjMTIwYjFlMGE2NWRjNTM1MTUyNWE4MzRhMjA0YzRlZTI3Yzg5In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_cb7af73e50d84b10b2d620880a03c45d",
+      "statement": "Model identifiers use two formats: prefixed form 'provider:model_id' (preferred, e.g., 'openai:gpt-4') and bare form 'model_id' (inferred, e.g., 'gpt-4' to openai). The bare form uses _attempt_infer_model_provider() to match model name prefixes (gpt-*, claude*, command*, mistral*, deepseek*, grok*, sonar*, solar*, gemini*, amazon.*, anthropic.*, meta.*, accounts/fireworks*).",
+      "evidence": [
+        {
+          "resource": "repo://libs/langchain_v1/langchain/chat_models/base.py#L543-L616",
+          "version": "repo-lines-v1:sha256:a9fa9d961e85cbbccd7d57b4421babf5fbe5d93a7aa62b3bc0b38d6b368121dc:eyJzZWxlY3RlZExpbmVDb3VudCI6NzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3NjVhMDM2OTVmYTJkMWU0YmU3OWZhYzhmMDNhOGMzOTU2OTI3OTcwMjY0MTMxNDU5NDUzMDc3ZmU0ZjM1NTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTYwMGE3M2QyZTAyZjM1MmI5MGZlZjFkOGQ2MzgxMWJhNGE4ZWUwYzFiZWFhN2FlNDY1OGYzNmFhMmUxOTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlNTMyODkxMmQzMWM2MTZhZWI3NzBhM2M1YmI3ZmIxZTE0OTI3MTRiNjQyNThjOTdhZjJlYmM0MDIxNTdkMmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllNDUzZTU0YTQ0ZDU0ZDAyYWNiZDViOWE0YjBlNTIxNTQ4ZGM4MTY0ODFjYTBhZDM2YzBiNmFhMzdhZmNiMDcifQ"
+        },
+        {
+          "resource": "repo://libs/langchain_v1/langchain/chat_models/base.py#L619-L647",
+          "version": "repo-lines-v1:sha256:0f3986f6ea39cbaccfb49ef380d145f3efc5306c2d8faba7cb4e99ecd6236f53:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0NzUyNzA5Y2ZhODMyODY3NTc4ZjRiNjU2NWJlZGQ5ZmJiYzJlNTkzNTRmNDU5ZTZmM2RkZDgxZjNjNjAyNjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4YzU3MmZhNzdjYTc0YTBiNjhlODVkOGMyNWI2OTNlYzNmMjYyMTY4YTg0YjFiZDAyZWI2YjNmNGY2ODRjNjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3MDE0OWUwNjlhZDY3ZWNjZjQ3MzY0NmZmMWM3NTAwNTBkMzI5ZDExMDAxOGRjNTc2Njg3OGVhZmExZDYwN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwN2RlYjgwY2I0N2I0ZTQwNDg1ZTdmMTQ2YTMyODdlYjNkZjFhNTkwZjUzMjNjOTE3MmNkODE2YzJjNzhhNTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_91c79c06b3174b1c999324e2c125a6b4",
+      "statement": "_BUILTIN_PROVIDERS is a registry dict mapping provider names to tuples of (module_path, class_name, creator_func). Registry entries include openai, anthropic, google_vertexai, google_genai, bedrock, bedrock_converse, azure_openai, azure_ai, mistralai, cohere, groq, ollama, fireworks, together, huggingface, deepseek, nvidia, xai, openrouter, perplexity, upstage, litellm, ibm, baseten, meta, anthropic_bedrock, langsmith. Creator functions handle special initialization (e.g., _init_langsmith for gateway config).",
+      "evidence": [
+        {
+          "resource": "repo://libs/langchain_v1/langchain/chat_models/base.py#L56-L120",
+          "version": "repo-lines-v1:sha256:a714caf3bde31adb33a627fe7c985aa333571e5693027c2ef4131d0168cfc131:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0OWFmODNkYjQ4ODc5YTQyYjVjNTliMmEyYmY3NThiYWY4YjFkMmQwNTJmOGRmN2VlNWNkOTIyMjJkYTM4NzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzMDNlY2RkNGE0ZDEwZjE5YzczZmQ0MmZkMTI0MzdmZDMzNTRhODI2ODE2MDVkYTUyNTVhOTdhMzkwNjhkYmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkNzA5NGEwOTBkZDkxYjgwMmJjZWIxYWNkYzMwYWMyNTc5MjU4YTFjNjkxNTk4YWVmNjYyMDAyMWQ1NWMzMDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgxOTY2MDgyOTFhZjY5NzQ1YzViMmVhZDliM2ZhYjRkMjVkZjQ2MjZkNDNhMzQyYTA3ZjkyMGRiYzhiMmJiYWMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d1ab0ab5daec45f18d55a291a55001ff",
+      "statement": "init_chat_model() uses multi-step resolution: (1) _parse_model() extracts provider from prefixed model or infers it; (2) _get_chat_model_creator() looks up provider in _BUILTIN_PROVIDERS and returns cached factory function; (3) _import_module() dynamically imports the provider package with helpful ImportError if missing; (4) creator function instantiates model class with forwarded kwargs.",
+      "evidence": [
+        {
+          "resource": "repo://libs/langchain_v1/langchain/chat_models/base.py#L123-L147",
+          "version": "repo-lines-v1:sha256:44a60c38a37dacb69dad7d0b97f20680b0698b814036e129b6aa2ef12da1f10a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxMzM5NzBiMzhhNTU5MDE4NjYxYTA1MTE5YjA4MzgzMTk5YWExNWIzYzk4YWI5N2Q1MWQ0ZDM1ODllODQwZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4Mzg0MGY4MjkyNWM1NmE5NzNlNGNmODBhMDM1MTBhZjhlYWJkNDgwNTY1MGQ2YzY0ODRmYjhlNTA1M2I3MjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4YWU2MGEwOWE3ODRiNDdlYTA4NTMxNmJmZjkyYzY4MDExZGQ2NzBkODlmMjhkYWY1ZGE5YmI2YWU0MWJjNDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE2NGUxZGFhMjllMWU2YTc4ODQxOTQ1ZWY5NGUwMjA0MTc3ZDM0NWYxMjZiY2M5ZDc0ZjBlZDk0ODAwOWMzZmUifQ"
+        },
+        {
+          "resource": "repo://libs/langchain_v1/langchain/chat_models/base.py#L150-L191",
+          "version": "repo-lines-v1:sha256:fd9abe650a220be735462a9316bee93e521cc0fbc7aa91ee667fe68be01b3b56:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiNzkwNWRlYzdjYzZkMTQxNmNmYTdhMDRmMDIwN2I0NDc0M2UxNTQxOTYxMWMyMmMwYWExNGE2MzIzOTBhNTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlM2JkYjRkZDE5ZWFhNDgyMWYzZDc3ZTI3NjA3NDA2YTBkYTM3NDMyMmJmMGM1Mjg0NmMzYmJkYmQyZDMwYWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiMWJmNzAxYjVmZDc3Y2Y4YjFmOTFjMWU1NWEwY2M2OGY5NTBkZjhmNjA1Y2Y5MmZlNTIwOWQ2NzU3YWEzNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5MTMwOWQ3MjI5ZmEyZTMzMDc2N2FhOTk4ZWUxNTBjZTkyMmM5NDNhMDRmZmJjYWYxNGFjYWYxZGE4ZWJkMjcifQ"
+        },
+        {
+          "resource": "repo://libs/langchain_v1/langchain/chat_models/base.py#L532-L540",
+          "version": "repo-lines-v1:sha256:85d94840b2951465740c4d8b5810394b3e5238bf6e32959da62a0e04828d3036:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGFiYTlhYWY2OWJiYWJiMzc1MjI3OWVjM2Y0ZmJhMTM0ZjI0Yzg5MjA2YmQ4NWJmMzM3M2U5MzA1M2E0NGFjZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmIwZTE5Y2U4NTZkNWY5Mjc0NTZkOGMxOTc1NmNlN2FiNjJiZDVkNDViYTkxMjgzZmI2MzFmMzAxYzFmMWUyYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGNjNGE3ZDFjYzc5NmFiYTNlNDY3MjMzMjdmNTE3ZTlmODExOTgyZDI1MGYwNzAyOTg2ZTRiNTc2NGFkOTU4OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDJiMTNjODdmZDQyZjM3MjE5M2NlOWFhN2VhNTY1OTBlZWRiMzllZGM4ODE4OTIzYTQ1ZjJjOGY5YzFjNDQxMiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f009a7e9f7a24a93a538ad29f6783fb5",
+      "statement": "When configurable_fields is not None or model is None, init_chat_model() returns a _ConfigurableModel wrapper (Runnable) instead of direct BaseChatModel. _ConfigurableModel defers model instantiation to invoke time via _model() method, tracks queued declarative operations (bind_tools, with_structured_output), and extracts runtime config via _model_params(). Supports config_prefix for namespaced configuration keys.",
+      "evidence": [
+        {
+          "resource": "repo://libs/langchain_v1/langchain/chat_models/base.py#L515-L529",
+          "version": "repo-lines-v1:sha256:5c82190ce075e70f696f08fdf2ebfb113c6283ef02d77f557df3b93a6b354202:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMzcwMzkxYWE5MmJmODBiY2VjZTVhMDdlYWY3YTc3MGJiNDUyZmU0ZWI1MzhmNWVjY2MzMWM1YmM3Yjc0OWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUyZTMyMDZkZjg1Njg0Y2E5OTE4ZTU0Y2RmZDA5MTAwNGM3NjZjMWYxZjRmYWQ4ZDA3YjM0MzkxOWUyZmIxZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlYWI5MWUyNzg3Zjk0YjdmNDU0ODAxYjliYWE5MTI1ZmQxMzRkMzc3NGE0ZmU1Mjc5N2M1ZDMzNWRiMGM5NDgifQ"
+        },
+        {
+          "resource": "repo://libs/langchain_v1/langchain/chat_models/base.py#L657-L760",
+          "version": "repo-lines-v1:sha256:c46a831504b47f7ad0b25e0f30e2db862b5f28e75be236610cce6c1bf68c5d36:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIzOTMyZWQ4MzA3MDI4YzY5NmQ3NWQ0OGYxYWU0OWIyYjkxODlmNjQwNzUxZWFlOGRmMWUzMjc3OWUyOGQ0Njg4IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI1OTA5YTUzYTYxOGQwMjhlMWQzMDAwYzBhN2FiY2VlY2JlNWZiMzdmNGU1MTFlZmU0NjY0M2ZhZDZlNjY4NzJmIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI1MjUxNGJiZTczOThmOGE2NTFkNWY5NTBjYjhkZDllYTliZjYzY2E4Nzc0ZWY3OGJhOGZlY2ZmYjU5OTE0Yjc1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJmMTI0NGNiYjI3ODEzMmVjZWU0YmVjZmNiYTQyODZmMzA1MzMzMWFkM2NkNjYxOWYwYWNkZjY5YjI0ZWZjMjdlIn0"
+        },
+        {
+          "resource": "repo://libs/langchain_v1/langchain/chat_models/base.py#L711-L727",
+          "version": "repo-lines-v1:sha256:208f58933e125c9b5eba0e1ba0a625f611d83d36672a257c931c33e375e84702:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyZDkwMDc1MWViZjJhNzY3ZjY0YWRiNDI2NzYwZDI4Y2I1NzcyYTg0NDMyYTc2MjRkMmJlMGU1NjI1YzA3MjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4OWNiNzEyNjQ5NjEyYmI2OTJlZGNlYzNhNjQ5ZTg4ZDlkNWYzZDkwNmMzZjNmMDkyM2RkMDMyYTQ3YzNkMDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJiM2VlNmUzN2E2ODljZmE3NjZlOGI4NWUwMDkwMDg5OGJkNDI2MDJiYWIyMTFmYWFhMTBkODVjOWViNzcyZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVkNWFlM2Y3MDYwOGZmOGQ0NjNiZDZkYjVlMDczYmM4YjlhYmI1OGU4YWRkNGM3N2I5ZjBhNzUyMWI1ZGUwZDYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4cff1d0331dd485e80ab57f4b4afead7",
+      "statement": "configurable_fields parameter controls runtime overridability: None (no runtime config), 'any' (all fields configurable—security risk allowing api_key/base_url override), or list/tuple of specific field names. When not None, config values are extracted from config['configurable'] dict with optional config_prefix stripping.",
+      "evidence": [
+        {
+          "resource": "repo://libs/langchain_v1/langchain/chat_models/base.py#L333-L363",
+          "version": "repo-lines-v1:sha256:39b92328e9754cf3ad7348bfd9983a4ddbd2c8a3796fed18df98ba780b7f0d04:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4ODM0ZTM2YzM5MjhlZjRkODEwNjMxZmE1OTA3NWZmMTgzZDlkMmU2Njc4OWI1NjU1MjUyMmQ3ZjcxOWY2MDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjZmU5OWFiY2YzMzg0YTBjMjQyODI0OWQ1ZGRlYWJkYzE2OGE5NTE0MDdmOTdmNTVjNWE5YzdkNWI2NDgwMjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY0MWMwZjJmYmM5OGRkZmYyY2EwNGIzMGE1NDc2YzUxOGVjMmM0NzMxNWUwYWQ2YzZmMDJhMTI5ZWU5ZjJiOTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZjMmMzNjUwNjJjYzRhNjQzZTQ4NDExYzhmOGYwNGI1ZjNkZTYxMDQwNDRhM2RlYjA5NTVmMzEwZDQ0ZmJjNGYifQ"
+        },
+        {
+          "resource": "repo://libs/langchain_v1/langchain/chat_models/base.py#L718-L727",
+          "version": "repo-lines-v1:sha256:c4374ce21b4f6fd5954ed1db71f666184e7bcb6ae57d42a2deadc3824c22e4fd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3ZmRjY2IyZTIyNGQyZmZhZjdiNzNmNzY4YjRkZDUxNTZkMDMyN2Q1OTg3YjdmMzNkNmU1ZmMxY2ZjOTFhM2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4OWNiNzEyNjQ5NjEyYmI2OTJlZGNlYzNhNjQ5ZTg4ZDlkNWYzZDkwNmMzZjNmMDkyM2RkMDMyYTQ3YzNkMDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE2NzVhOTgxN2ZlYWEzNWZhNTRhZjQwNGYwMDQwZWI4MDU3ZjQ1MDVmNTlkNDc4ZjIzYTZiOTA1YmNlMmFkYWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVkNWFlM2Y3MDYwOGZmOGQ0NjNiZDZkYjVlMDczYmM4YjlhYmI1OGU4YWRkNGM3N2I5ZjBhNzUyMWI1ZGUwZDYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_dc328b59a67b49c6be5a155ad017d624",
+      "statement": "All **kwargs passed to init_chat_model() are forwarded unchanged to the provider's model constructor. Common cross-provider kwargs (temperature, max_tokens, timeout, max_retries) work on most providers; provider-specific kwargs (openai_api_key, anthropic_api_url, etc.) are validated by each provider's model class.",
+      "evidence": [
+        {
+          "resource": "repo://libs/langchain_v1/langchain/chat_models/base.py#L365-L379",
+          "version": "repo-lines-v1:sha256:30cabbde53786036e08a7f25e5edf92f8d50364a884a31d62511a3eb5b34ee1a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyM2ZiNzQwNmQxYjY2MmVkMDFjZmExZDZmNDQyNmZmYjJjZDdmNzQxZjU5OWE0ZjgzNTFiYzBjY2NjZjk3ZmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0YWUzY2RmZjgxY2JhYjcyZDQ1NTUwZTU4NjNmYjcyNmRhZTQ2ZjAzNTAzODJlYjhjYWMzNjFiMGIyMjgzMTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4MmY2NDQ2ZjA4NGEwY2E3MWRkMGJjMzE2ZGQ5NTkxYmYwODYxNTBjYmUzZTlkZGYyZTY0ZDllYWIxYjkxZTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhZmM1OWQ1ODgwNTcxN2FlNDc1M2EzZmJiMjI5NjI4ZWFkNDhkMTZmYzdjNmFkMzdmZTg3MmFiNzJmY2M1MjIifQ"
+        },
+        {
+          "resource": "repo://libs/langchain_v1/langchain/chat_models/base.py#L532-L540",
+          "version": "repo-lines-v1:sha256:85d94840b2951465740c4d8b5810394b3e5238bf6e32959da62a0e04828d3036:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGFiYTlhYWY2OWJiYWJiMzc1MjI3OWVjM2Y0ZmJhMTM0ZjI0Yzg5MjA2YmQ4NWJmMzM3M2U5MzA1M2E0NGFjZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmIwZTE5Y2U4NTZkNWY5Mjc0NTZkOGMxOTc1NmNlN2FiNjJiZDVkNDViYTkxMjgzZmI2MzFmMzAxYzFmMWUyYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGNjNGE3ZDFjYzc5NmFiYTNlNDY3MjMzMjdmNTE3ZTlmODExOTgyZDI1MGYwNzAyOTg2ZTRiNTc2NGFkOTU4OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDJiMTNjODdmZDQyZjM3MjE5M2NlOWFhN2VhNTY1OTBlZWRiMzllZGM4ODE4OTIzYTQ1ZjJjOGY5YzFjNDQxMiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ed20454d4b1c408695a3b595cff72b6b",
+      "statement": "bind_tools() and with_structured_output() called on _ConfigurableModel are queued (not immediately applied). When _model() instantiates the actual model at invoke time, queued operations are applied in order via getattr(model, name)(*args, **kwargs). This allows declarative composition before model selection.",
+      "evidence": [
+        {
+          "resource": "repo://libs/langchain_v1/langchain/chat_models/base.py#L681-L702",
+          "version": "repo-lines-v1:sha256:176787c5900a0ecfbb77c7bcf291defe88731d7120a1477ebcf154902bdfcd18:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4OTE2NGFlZGRlYTAwOGY5ZjcyNjhjMmJkZDRjZmQ3ZWY2YTEwYzIwMzFjMmRlMzg0NjdhZTI4MDU4ZTRjMTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2MzI5NGMzM2Q1OGY5ZGMyMzk0NWY3M2M2YWQxYTdjMjk2MGFlNzAyMjAwMDk5ZDQzNTZiY2VlOTZhNWViMTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI5NjAzNmViYTY2MmI0MGUwNTBjNDI0YTJlZjIwNDRiNmQ1NTY0YzVlMmM0YzE3OTk1YmVlZTExYzFhZTA3MDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlMjliYWRkNmExMmMyZGMzYzdiNTExYWZjODc4MmJjNjFmYTEyYzY5MGQyMWY2MDNiNjNkODVjYzliMjIwNjgifQ"
+        },
+        {
+          "resource": "repo://libs/langchain_v1/langchain/chat_models/base.py#L711-L716",
+          "version": "repo-lines-v1:sha256:e8eda8fdec337a04783bdfea3331dbd48245c16028781bb25281965aec412636:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTJkOTAwNzUxZWJmMmE3NjdmNjRhZGI0MjY3NjBkMjhjYjU3NzJhODQ0MzJhNzYyNGQyYmUwZTU2MjVjMDcyMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWJmZWUzMTk3MWNlYjY0M2E5OTM2YTU3NmE5YTU3YjUwZWRmZmY3NWNiMTlkMDE5OTdlMDlmMTkyNzY2OTQwMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmIzZWU2ZTM3YTY4OWNmYTc2NmU4Yjg1ZTAwOTAwODk4YmQ0MjYwMmJhYjIxMWZhYWExMGQ4NWM5ZWI3NzJlZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTQ1ZTk5Mjg3ZGVlZTBiNzVjZDgzNWQ2NGFiMTg1YzMyOWRmNWFmNmE0M2UyN2RkMzc2ZGJmMjc4YmE0MzlhNiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_c174ba6d72cc4e3cbc488bd30847c098",
+      "statement": "init_chat_model() returns fixed BaseChatModel when model is specified and configurable_fields is None (default). It returns _ConfigurableModel when model is None (defaults configurable_fields to ('model', 'model_provider')) or when configurable_fields is explicitly set. This enables both immediate instantiation and runtime model switching.",
+      "evidence": [
+        {
+          "resource": "repo://libs/langchain_v1/langchain/chat_models/base.py#L504-L529",
+          "version": "repo-lines-v1:sha256:8d6bd971ba147c98d0537564a713391955674ef1301e12f99ddf11deccd7d790:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiNzhiOWQzNzI4N2ZmM2NmYmNmMzVjZDlmMjA1NGYxNWQ3ZmI2NDEwZTRkMGQ5ZjkxYjQ1MWQyYjRmNDlhNjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg0ODVlZTcxYmI4YmY1ZjVmZWFiOGM1OTczZWY5YmZjY2NkYzUwM2Y1MGY1YjZlOWYwYzY4N2FiMzc0ZjE0ZDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlYWI5MWUyNzg3Zjk0YjdmNDU0ODAxYjliYWE5MTI1ZmQxMzRkMzc3NGE0ZmU1Mjc5N2M1ZDMzNWRiMGM5NDgifQ"
+        },
+        {
+          "resource": "repo://libs/langchain_v1/langchain/chat_models/base.py#L515-L520",
+          "version": "repo-lines-v1:sha256:beb5925717f9dd1ecbc7d419ac81f59aeffd3a2ef9ba50313eb8edd82b89d904:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjEzNzAzOTFhYTkyYmY4MGJjZWNlNWEwN2VhZjdhNzcwYmI0NTJmZTRlYjUzOGY1ZWNjYzMxYzViYzdiNzQ5ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTkwOWE1M2E2MThkMDI4ZTFkMzAwMGMwYTdhYmNlZWNiZTVmYjM3ZjRlNTExZWZlNDY2NDNmYWQ2ZTY2ODcyZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTJlMzIwNmRmODU2ODRjYTk5MThlNTRjZGZkMDkxMDA0Yzc2NmMxZjFmNGZhZDhkMDdiMzQzOTE5ZTJmYjFkMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjkyNTJkZDk3MTFkY2JmNGQ3MDI5MTQ2YmQ4YjYxYmFjYjgzYjFhNTc5MTMyNzlkYzEzZGIxNGE2YTJlM2UyZCJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.5.0",
-    "at": "2026-09-21T08:30:16.745Z"
+    "at": "2026-09-25T14:07:13.637Z"
   }
 }

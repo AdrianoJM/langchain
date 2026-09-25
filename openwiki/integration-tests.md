@@ -2,10 +2,10 @@
 type: "Testing & QA"
 title: "Integration Testing: Live API Tests and VCR Cassettes"
 description: "How to write integration tests that call real model APIs with VCR cassette recording for CI compatibility, including environment setup, cassette management, and parameterization patterns."
-tags: [integration-tests, vcr, cassettes, api-testing, pytest, ci-cd, model-testing]
+tags: [integration-tests, vcr, cassettes, api-testing, pytest, ci-cd, model-testing, standard-tests]
 verified:
   - by: openwiki/0.5.0
-    at: 2026-09-21T08:30:16.745Z
+    at: 2026-09-25T14:07:13.637Z
 sources:
   - id: openwiki-source-bcf7be66f36f862f639f3c7a
     resource: repo://libs/langchain_v1/tests/integration_tests/conftest.py
@@ -27,18 +27,18 @@ sources:
     resource: repo://libs/partners/openai/tests/integration_tests/embeddings/test_base.py
   - id: openwiki-source-db02c1dda8563ab005cd9d62
     resource: repo://libs/standard-tests/langchain_tests/conftest.py
-generated: { by: "openwiki/0.5.0", at: "2026-09-03T15:18:34.589Z" }
+generated: { by: "openwiki/0.5.0", at: "2026-09-25T14:07:13.637Z" }
 ---
 
 ## Overview
 
-Integration tests in LangChain differ fundamentally from unit tests: they call real model APIs (OpenAI, Anthropic, etc.) and require network access and valid credentials. To make these tests reproducible and CI-friendly without exposing API keys or relying on external services, LangChain uses **VCR cassettes**—recorded HTTP interactions that are replayed during test execution.
+Integration tests in LangChain differ fundamentally from unit tests: they call real model APIs (OpenAI, Anthropic, Groq, etc.) and require network access and valid credentials. To make these tests reproducible and CI-friendly without exposing API keys or relying on external services, LangChain uses **VCR cassettes**—recorded HTTP interactions that are replayed during test execution.
 
-This page covers the full lifecycle of integration testing: setting up environments, understanding the VCR pattern, organizing cassettes, writing tests that work with both live and recorded modes, handling parameterization, and managing cassette refresh workflows.
+This page covers the full lifecycle of integration testing: setting up environments, understanding the VCR pattern, organizing cassettes, writing tests that work with both live and recorded modes, handling parameterization, and managing cassette refresh workflows. It also explains how the **standard-tests framework** provides reusable test suites across providers, and how to leverage them for cross-provider validation.
 
 ## Environment Setup: API Keys and .env
 
-Integration tests require valid API credentials to record cassettes (once) and for running live integration tests in scheduled or on-demand scenarios. Store credentials in a `.env` file at the integration test directory root.
+Integration tests require valid API credentials to record cassettes (once, usually by a maintainer) and for running live integration tests in scheduled or on-demand scenarios. Store credentials in a `.env` file at the integration test directory root.
 
 ### .env File Location and Format
 
@@ -350,6 +350,115 @@ def test_chat_openai_handles_rate_limit():
 
 The cassette for this test should contain a recorded 429 (Too Many Requests) response from the API.
 
+## Standard-Tests Framework: Reusable Test Suites
+
+LangChain provides **standard-tests**, a framework of reusable test suites for chat models, embeddings, tools, and other provider types. These suites define cross-provider expectations and ensure consistent behavior across different integrations.
+
+### What is Standard-Tests?
+
+Standard-tests are base test classes that define common test scenarios. Provider packages inherit from these base classes and implement required properties (e.g., the model class to test) and optional properties (e.g., feature flags). This approach:
+
+- **Ensures consistency**: All providers implement the same tests
+- **Reduces code duplication**: Tests are written once, used by all providers
+- **Tracks capability coverage**: Providers declare which features they support
+
+### Chat Model Integration Tests
+
+The `ChatModelIntegrationTests` base class (in `langchain_tests.integration_tests.chat_models`) provides tests for invoke, streaming, tool-calling, async operations, and advanced features (JSON mode, vision, etc.).
+
+Example implementation:
+
+```python
+from typing import Type
+from langchain_core.language_models import BaseChatModel
+from langchain_tests.integration_tests import ChatModelIntegrationTests
+from langchain_openai import ChatOpenAI
+
+class TestOpenAIStandard(ChatModelIntegrationTests):
+    @property
+    def chat_model_class(self) -> type[BaseChatModel]:
+        return ChatOpenAI
+
+    @property
+    def chat_model_params(self) -> dict:
+        return {"model": "gpt-4o-mini"}
+
+    @property
+    def supports_image_inputs(self) -> bool:
+        return True
+
+    @property
+    def supports_json_mode(self) -> bool:
+        return True
+
+    @property
+    def enable_vcr_tests(self) -> bool:
+        return True  # Enable cassette-based testing
+```
+
+The base class runs tests like:
+- `test_invoke`: Basic chat invocation
+- `test_stream`: Streaming responses
+- `test_tool_calls`: Function calling (tool use)
+- `test_ainvoke`: Async invocation
+- Vision tests, JSON mode tests, etc. (if supported)
+
+Each test is marked `@pytest.mark.vcr` and has its own cassette.
+
+### Embeddings Integration Tests
+
+The `EmbeddingsIntegrationTests` base class provides tests for `embed_query`, `embed_documents`, and their async variants.
+
+```python
+from typing import Type
+from langchain_core.embeddings import Embeddings
+from langchain_tests.integration_tests import EmbeddingsIntegrationTests
+from my_embeddings_provider import MyEmbeddings
+
+class TestMyEmbeddingsIntegration(EmbeddingsIntegrationTests):
+    @property
+    def embeddings_class(self) -> Type[Embeddings]:
+        return MyEmbeddings
+
+    @property
+    def embedding_model_params(self) -> dict:
+        return {"model": "text-embedding-3-small"}
+```
+
+### Tools Integration Tests
+
+The `ToolsIntegrationTests` base class provides tests for tool invocation, validation, and async operations.
+
+```python
+from langchain_core.tools import BaseTool
+from langchain_tests.integration_tests import ToolsIntegrationTests
+from my_tools_package import MyTool
+
+class TestMyToolIntegration(ToolsIntegrationTests):
+    @property
+    def tool_class(self) -> type[BaseTool]:
+        return MyTool
+
+    @property
+    def tool_invoke_params_example(self) -> dict:
+        return {"query": "example search"}
+```
+
+### Running Standard-Tests with VCR
+
+Standard-tests integrate seamlessly with VCR. Each test method in a standard test class generates its own cassette file, allowing providers to record real API interactions once and replay them in CI.
+
+```bash
+# Record cassettes (requires valid API keys)
+cd libs/partners/openai
+uv run --group test --group test_integration pytest \
+  tests/integration_tests/chat_models/test_base_standard.py::TestOpenAIStandard \
+  --record-mode=new_episodes
+
+# Run cassette tests in CI (no API keys needed)
+make test_vcr
+```
+
 ## Cassette Management
 
 ### Recording New Cassettes
@@ -602,6 +711,74 @@ config["match_on"] = ["json_body"]  # Only match on JSON-parsed body (ignores wh
 
 This allows cassettes to match even if JSON key order differs.
 
+### Custom Serialization and Persistence
+
+LangChain provides a custom `CustomSerializer` and `CustomPersister` to handle:
+- **BytesIO objects** in multipart file uploads (coerced to bytes)
+- **YAML serialization** (safe, untrusted-input-aware)
+- **Gzip compression** (stored in `.yaml.gz` format)
+
+These are registered at VCR startup in the `pytest_recording_configure` hook.
+
+## Test Isolation and Cleanup
+
+### API Key Rotation in CI
+
+Scheduled integration tests use **API key rotation** to prevent key compromise. CI systems maintain a pool of rotating keys that are invalidated after use. Ensure your tests use the environment variables (e.g., `os.environ["OPENAI_API_KEY"]`) and don't hardcode credentials.
+
+### Cassette Validation
+
+When updating cassettes, validate that:
+1. No credentials leaked (check cassette diff before committing)
+2. Sensitive headers are redacted (look for `**REDACTED**` or `PLACEHOLDER`)
+3. OAuth tokens are scrubbed (check for `**REDACTED-JWT**` patterns)
+
+### Environment Isolation
+
+The `conftest.py` fixture `_clear_openai_base_url_env` (in OpenAI's conftest) ensures VCR tests run against canonical endpoints and not custom gateways:
+
+```python
+@pytest.fixture(autouse=True)
+def _clear_openai_base_url_env(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Strip ambient OpenAI endpoint env vars for VCR tests only."""
+    if request.node.get_closest_marker("vcr") is None:
+        return
+    for name in ("OPENAI_BASE_URL", "OPENAI_API_BASE"):
+        monkeypatch.delenv(name, raising=False)
+```
+
+This prevents stale cassettes caused by custom base URLs affecting JSON body matching.
+
+## Advanced: Special Cases and Workarounds
+
+### Codex OAuth Token Mocking
+
+The OpenAI partner package includes Codex tests that use OAuth authentication (not API keys). VCR cassettes can't record OAuth logins, so Codex tests use a monkeypatched fake token during cassette playback:
+
+```python
+@pytest.fixture(autouse=True)
+def _fake_codex_oauth_token(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Stub `_FileChatGPTOAuthTokenProvider` token reads for Codex VCR tests."""
+    if "codex" not in request.module.__name__:
+        return
+    if _vcr_record_mode(request.config) != "none":
+        return
+
+    fake_token = chatgpt_oauth._ChatGPTToken(
+        access_token="vcr-fake-access-token",
+        refresh_token="vcr-fake-refresh-token",
+        expires_at=datetime.now(timezone.utc) + timedelta(hours=1),
+        account_id="vcr-fake-account-id",
+    )
+    monkeypatch.setattr(..., _get_token, ...)
+```
+
+Codex tests are skipped at collection time in CI unless running with `--record-mode=none`.
+
 ## Integration with CI/CD
 
 ### CI Workflows
@@ -680,8 +857,12 @@ def vcr_config() -> dict:
 
 5. **Test against multiple models/versions**: Use `@pytest.mark.parametrize` to test multiple configurations and generate separate cassettes for each.
 
-6. **Document cassette dependencies**: If a cassette depends on specific model behavior (e.g., a reasoning model), document it in the test.
+6. **Use standard-tests**: Inherit from `ChatModelIntegrationTests`, `EmbeddingsIntegrationTests`, or `ToolsIntegrationTests` to get cross-provider test coverage automatically.
 
-7. **Refresh cassettes when code changes**: If you modify the test (new prompt, new parameters), refresh the cassette with `--record-mode=new_episodes`.
+7. **Document cassette dependencies**: If a cassette depends on specific model behavior (e.g., a reasoning model), document it in the test.
 
-8. **Review cassette diffs**: When committing cassette updates, review the diff in your PR to ensure no secrets leaked.
+8. **Refresh cassettes when code changes**: If you modify the test (new prompt, new parameters), refresh the cassette with `--record-mode=new_episodes`.
+
+9. **Review cassette diffs**: When committing cassette updates, review the diff in your PR to ensure no secrets leaked.
+
+10. **Enable VCR in standard-tests**: Set `enable_vcr_tests = True` in your standard-test implementation to get cassette-backed standard tests.

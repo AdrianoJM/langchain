@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:39306f0c76011ccf01aff4ac460b8d8856130f40f1e6fcdbd46b70dbadcc2ea2",
+  "pageVersion": "sha256:180c86917ceb341223a3c7ce7faa1831fb247c426935e0a9c7a43617d807e680",
   "claims": [
     {
       "id": "claim_06ad6af0140b4318b25f43272f89e77f",
@@ -175,10 +175,60 @@
           "version": "repo-lines-v1:sha256:9e7a196791d7921f5dda4aff01828a5731663f7a163f5da719a6140c2fec3dee:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmZGRjYTFjZDMwMjFlNzA0YjcxMjNiMTYwMGIzOGM3ZDExNTRhYWZiNGJlNzEwOTA1ZTVkZDE1MjBlNzk0NTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MjU2OTVlYTJkY2RhMWM2M2JlMjg1Yjc4MDlhMmEwMzYwZGEzZGZiYWY3ZjMzYjJkMTA0NzJmYzZhMDNkMDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgxZjAyMzJlOTNkNTcxMDA4MTM4N2E5ZWFkNmFjZmRlZTYzNGRkZWU3YzQ2ZjE0NDc3Y2NhZGRhMDZmZWE5OTIifQ"
         }
       ]
+    },
+    {
+      "id": "claim_a92b709870524004a5dc846a73f6a5b0",
+      "statement": "PromptValue is an abstract base class with two main subtypes: StringPromptValue (holding a single string convertible to messages) and ChatPromptValue (holding a list of BaseMessage objects). Both implement to_string() and to_messages() for seamless conversion between chat and text APIs.",
+      "evidence": [
+        {
+          "resource": "repo://libs/core/langchain_core/prompt_values.py#L24-L95",
+          "version": "repo-lines-v1:sha256:902045dff9cfabd8e81a23efdf07dd3db63a1ddce06d19b5a48ce3d68dbc2e77:eyJzZWxlY3RlZExpbmVDb3VudCI6NzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiMGIxMDllMjZkNzcxNzAwOWFhNjJhMjM5YTBiNzhjMmIyNTAwODhlN2FiYjIzNzM3NmQwOWIxY2Q2Y2NkMzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1MjE1NDA3MDEyYmVjYWQwZjVmMzBjZDMwODRjMjBiMzliNjA5ZDNlZTJkOWQ3MTA4YjJiZjJkMzI2ZTAxYTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIxM2QxNTY1OGFlNGYxMWMwYWE4Mzc1NWM2MDM0ZmI2MWZhMWY1OWFmMjRlNTYwOWI4NTc0MjJmOGQ3YTQyOTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fd3574a2319d43aab73b5ae67cd47fdd",
+      "statement": "Partial application via partial() returns a new PromptTemplate instance with updated input_variables and partial_variables; the original is unchanged, enabling safe composition and caching without mutation.",
+      "evidence": [
+        {
+          "resource": "repo://libs/core/langchain_core/prompts/base.py#L289-L315",
+          "version": "repo-lines-v1:sha256:8894d240750178e58a3062c30928364cfacceca255387b44709eea0c1cd21a4e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyN2FmM2YxYzYyYjdlY2IwY2U4ZGQwNzgwNDczZTA2MmQ4YWEyNmFkNjI4MTM0OWI0NmQxZWNhYzE4NWZhODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1M2EwNjU0NDQ3YzE5NmMyYTVhMWZiYjVlNzcwNjU0ODU1Y2M0ZTc0YzI3N2M3MjA3MjBlZDM5OTA2OTcyM2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxYjgyMzNhZDRlZTU2YjYzODY2Y2FhZmI0YWNiZjZiYWUwZjFkY2I1NmRiZTE1N2E0YzllNDA4MWJlNDkzMGIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4599473c08384eca8677d497dbd669be",
+      "statement": "Single-variable prompts support auto-wrapping: when a ChatPromptTemplate has exactly one input variable, invoke() accepts a non-dict argument which is automatically wrapped as {variable_name: value}.",
+      "evidence": [
+        {
+          "resource": "repo://libs/core/langchain_core/prompts/base.py#L161-L177",
+          "version": "repo-lines-v1:sha256:d6519f41ddc5d7ad0d745ae3b9ab23c64bbcddbfa6def346dfda8a48148269a9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxNDY4MTVjZjE3NGI1ZDQxNzk3YWNhMTk3MDQ3Yzg2N2FjODgxODk2YmRiMzZhOWVlNTViNzIyYTNiMDU0MDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5N2I0N2JiODFjZTkzY2JhNjdhZmMwODY5OGE4MGNmYTA5M2E4NjY3ZTljOWY5NjUzMzc4MThkNjU3OGQxODUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwMGU2Yzc0ZDBkZTUzNzk1MGRkMGY2ZjNiZjQwYWQxNTk0NGMwOTg5YTRiNzMwNWI3YmQ4NmEyYzE5YzZkYjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjNDg4YzlmZmY5ZmZiNTgyYTg1MmRiZTU4MWQ0ZDNiM2M3OTRkNmRiOWY0ZDlhN2I2MmUwMGQwODUxZTM2OTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8724a8d89082420ea7bbde92ba2352d7",
+      "statement": "ChatPromptTemplate initializer automatically infers input_variables and optional_variables from messages, tracking optional MessagesPlaceholder instances and populating them with empty lists as partial_variables defaults.",
+      "evidence": [
+        {
+          "resource": "repo://libs/core/langchain_core/prompts/chat.py#L976-L1103",
+          "version": "repo-lines-v1:sha256:aa332080e5323384a1006c59cc039cce19d283b8a580419547c5f20fd2808a86:eyJzZWxlY3RlZExpbmVDb3VudCI6MTI4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJkZTZkOTUwNjZkZTRmYTMwMDA0N2Y1MDY1N2Y4ZmRiZjcxMmEzZGVjMjc5Mzg4NTI4N2Y0YjVkZmNhZGU0YzdhIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIyYWFhMzcwNzRjZGNmZjJlNjM2NGVkNzA4YWY5ODAwZTIyNGJkMzA1MTM3NGZjZjEyOGM2ZTQ4NzIzNzg3NGM0IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0ZDhmZjMxZGVjZGY2OWUxZGQ5MmQ1ZmIzYTkzNGFkMDc2MTJlYmIzNGQzODAxMzczMmQzNjllZTAyM2MyNmM3IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIwOWJkODVkMjM1YzczODc3YWJhNzBkOTQ4NjJlNTg0YWQ3ZjcwYTAwMTE1YmU3N2MzZjA4OWE4YjhkYjk4MjM0In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_19091e99fdf3483baa72e43a9273198c",
+      "statement": "Prompts integrate with the tracing system via metadata and tags configuration passed to with_config(), which are propagated to observability backends (LangSmith, etc.) during invoke() calls through _call_with_config.",
+      "evidence": [
+        {
+          "resource": "repo://libs/core/langchain_core/prompts/base.py#L209-L236",
+          "version": "repo-lines-v1:sha256:af77fb9b7969fe83e10a3dc14fb2d3a4af1e1add33fb0f1501b4f3a2d970c10e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0ZGE5MzUwMDE5ZGMxZTY2NzQ1MjY0Mzg3MzE2MTk5NzIyNWU5Y2U2MDEwN2FmN2I2NGY4NDBkZGVjZmRhNGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcyYWRlMDc4MmY4ZDk2NmEyOTNkNjI3MmRmMjk0NWMxZjc1OGI1ZjMyNDhjZjY3ZTZkMDc4YmFmZGIyNjVmYjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU3ZGNlNTdlMDdiMTM0MmRhY2YxNmNiZjNjMTllMzUxMzFmNWM0YTg3MGU2M2EyMGY3MGI2Y2ZkYjVkMjFhYzQifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.5.0",
-    "at": "2026-09-21T08:30:16.745Z"
+    "at": "2026-09-25T14:07:13.637Z"
   }
 }

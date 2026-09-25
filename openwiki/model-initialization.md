@@ -5,11 +5,11 @@ description: Factory function for instantiating chat models from provider string
 tags: [chat-models, factory-pattern, initialization, model-parameters, configuration, provider-registry]
 verified:
   - by: openwiki/0.5.0
-    at: 2026-09-21T08:30:16.745Z
+    at: 2026-09-25T14:07:13.637Z
 sources:
   - id: openwiki-source-c479d4fffee5cf62576699e4
     resource: repo://libs/langchain_v1/langchain/chat_models/base.py
-generated: { by: "openwiki/0.5.0", at: "2026-09-21T08:30:16.745Z" }
+generated: { by: "openwiki/0.5.0", at: "2026-09-25T14:07:13.637Z" }
 ---
 
 ## Overview
@@ -81,6 +81,47 @@ def init_chat_model(
 - `TypeError`: If `model` is not a string (e.g., a model object is passed)
 - `ValueError`: If provider cannot be inferred or is not supported
 - `ImportError`: If the provider's integration package is not installed
+
+## Initialization Flow
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant init_chat_model
+    participant _parse_model
+    participant _attempt_infer
+    participant _get_chat_model_creator
+    participant _import_module
+    participant creator_func as creator_func (std or special)
+    participant Chat as ChatModel Instance
+
+    User->>init_chat_model: init_chat_model(model="gpt-4", temp=0.7)
+    alt configurable_fields is None
+        init_chat_model->>_parse_model: _parse_model("gpt-4", None)
+        alt ":" in model and prefix in registry
+            _parse_model->>_parse_model: split on ":"
+        else no prefix
+            _parse_model->>_attempt_infer: _attempt_infer_model_provider("gpt-4")
+            _attempt_infer-->>_parse_model: "openai"
+        end
+        _parse_model-->>init_chat_model: ("gpt-4", "openai")
+        init_chat_model->>_get_chat_model_creator: _get_chat_model_creator("openai")
+        _get_chat_model_creator->>_import_module: _import_module("langchain_openai", "ChatOpenAI")
+        _import_module-->>_get_chat_model_creator: module
+        _get_chat_model_creator->>creator_func: partial(_call, cls=ChatOpenAI)
+        creator_func-->>_get_chat_model_creator: bound callable
+        _get_chat_model_creator-->>init_chat_model: creator_func
+        init_chat_model->>creator_func: creator_func(model="gpt-4", temperature=0.7)
+        creator_func->>Chat: ChatOpenAI(model_name="gpt-4", temperature=0.7)
+        Chat-->>init_chat_model: ChatOpenAI instance
+        init_chat_model-->>User: BaseChatModel (ready to invoke)
+    else configurable_fields is not None or model is None
+        init_chat_model->>init_chat_model: return _ConfigurableModel
+        init_chat_model-->>User: _ConfigurableModel (deferred)
+    end
+```
+
+Initialization flow: parsing, provider inference, module import, and model instantiation.
 
 ## Model Name Parsing and Provider Inference
 
@@ -265,6 +306,33 @@ def _init_chat_model_helper(
 
 When `configurable_fields` is not `None` or `model` is `None`, `init_chat_model` returns a `_ConfigurableModel`, a `Runnable` wrapper that defers instantiation until config is provided at invoke time.
 
+```mermaid
+sequenceDiagram
+    participant User
+    participant ConfigModel as _ConfigurableModel
+    participant invoke
+    participant _model
+    participant helper as _init_chat_model_helper
+    participant Chat as ChatModel
+
+    User->>ConfigModel: init_chat_model("gpt-4", configurable_fields="any")
+    ConfigModel-->>User: _ConfigurableModel instance
+    
+    User->>User: model.invoke(..., config={...})
+    User->>invoke: invoke(input, config)
+    invoke->>_model: _model(config)
+    _model->>_model: merge defaults + runtime config
+    _model->>helper: _init_chat_model_helper(**params)
+    helper->>Chat: instantiate actual model
+    Chat-->>_model: ChatModel instance
+    _model->>_model: apply queued operations
+    _model-->>invoke: configured model
+    invoke->>Chat: delegate invoke to model
+    Chat-->>User: response
+```
+
+Runtime-configurable model: deferred instantiation with config merging at invoke time.
+
 **Use cases:**
 
 1. **No default model** – select model at runtime:
@@ -361,15 +429,25 @@ Methods like `bind_tools` and `with_structured_output` are intercepted and queue
 ```python
 def __getattr__(self, name: str) -> Any:
     if name in _DECLARATIVE_METHODS:
+        # Declarative operations that cannot be applied until after an actual model
+        # object is instantiated. So instead of returning the actual operation,
+        # we record the operation and its arguments in a queue. This queue is
+        # then applied in order whenever we actually instantiate the model (in
+        # self._model()).
         def queue(*args: Any, **kwargs: Any) -> _ConfigurableModel:
-            queued_declarative_operations = list(self._queued_declarative_operations)
+            queued_declarative_operations = list(
+                self._queued_declarative_operations,
+            )
             queued_declarative_operations.append((name, args, kwargs))
             return _ConfigurableModel(
                 default_config=dict(self._default_config),
-                configurable_fields=self._configurable_fields,
+                configurable_fields=list(self._configurable_fields)
+                if isinstance(self._configurable_fields, list)
+                else self._configurable_fields,
                 config_prefix=self._config_prefix,
                 queued_declarative_operations=queued_declarative_operations,
             )
+
         return queue
     # ... delegate to default model if one exists
 ```

@@ -3,6 +3,9 @@ type: "System Architecture"
 title: "LangChain System Architecture"
 description: "High-level decomposition of the LangChain framework into three layers: langchain-core (abstractions), langchain (orchestration and agents), and partners (provider integrations), showing dependencies, component responsibilities, and extension boundaries."
 tags: [architecture, core, langchain, partners, orchestration, runnable, abstractions, layered-architecture]
+verified:
+  - by: openwiki/0.5.0
+    at: 2026-09-25T14:07:13.637Z
 sources:
   - id: openwiki-source-c52037e7b642f7ac5a7642a8
     resource: repo://libs/core/langchain_core/language_models/chat_models.py
@@ -34,10 +37,7 @@ sources:
     resource: repo://libs/partners/README.md
   - id: openwiki-source-7da6afe7fe64c6589cf1fed0
     resource: repo://libs/README.md
-generated: { by: "openwiki/0.5.0", at: "2026-09-22T08:27:06.345Z" }
-verified:
-  - by: openwiki/0.5.0
-    at: 2026-09-22T08:27:06.345Z
+generated: { by: "openwiki/0.5.0", at: "2026-09-25T14:07:13.637Z" }
 ---
 
 ## Overview
@@ -46,7 +46,7 @@ LangChain is organized as a **three-layer architecture** designed to separate co
 
 1. **langchain-core**: Stable base abstractions for language models, tools, messages, runnables, and prompt templates. This layer is provider-agnostic and defines the contracts that the rest of the ecosystem implements.
 
-2. **langchain** (langchain-v1): High-level agent orchestration, middleware composition, and the Agent Factory. Built on top of LangGraph and langchain-core, it provides the primary user-facing interface for building agents and applications.
+2. **langchain** (v1.4.2): High-level agent orchestration, middleware composition, and the Agent Factory. Built on top of LangGraph and langchain-core, it provides the primary user-facing interface for building agents and applications.
 
 3. **partners**: Provider-specific integrations (OpenAI, Anthropic, Ollama, etc.). Each partner package implements the core abstractions (BaseChatModel, embeddings, tools) and is released independently.
 
@@ -61,7 +61,7 @@ graph TB
     User["User Applications"]
     
     User -->|imports from| LangChain["langchain<br/>(Orchestration & Agents)<br/>v1.4.2"]
-    User -->|may use directly| Core["langchain-core<br/>(Base Abstractions)<br/>v1.6.4"]
+    User -->|may use directly| Core["langchain-core<br/>(Base Abstractions)<br/>v1.6.5"]
     
     LangChain -->|depends on| Core
     LangChain -->|depends on| LangGraph["LangGraph<br/>(State Graph Engine)"]
@@ -114,7 +114,7 @@ graph TB
 
 - **Agent Factory (`create_agent()`)**: Constructs a compiled LangGraph state machine that orchestrates the agentic loop. Handles model invocation, tool binding, structured output parsing, and middleware composition. Returns a runnable that accepts messages and yields model responses and tool calls.
 
-- **Agent Middleware System**: Pluggable hooks (`wrap_model_call`, `wrap_tool_call`) for injecting logic at model, tool, and lifecycle boundaries. Middleware composes vertically and can modify request state, rewrite tools dynamically, intercept model responses, and control loop flow.
+- **Agent Middleware System**: Pluggable hooks (`wrap_model_call`, `wrap_tool_call`, `before_agent`, `after_agent`) for injecting logic at model, tool, and lifecycle boundaries. Middleware composes vertically and can modify request state, rewrite tools dynamically, intercept model responses, and control loop flow.
 
 - **Init Chat Model (`init_chat_model()`)**: Factory function that dynamically loads and instantiates chat models by provider name and model identifier (e.g., `"openai:gpt-4o"`). Handles provider discovery, dependency management, and configuration injection.
 
@@ -292,9 +292,9 @@ The core layer (langchain-core) is intentionally minimal and stable. Orchestrati
 
 ## Versioning and Release Policy
 
-- **langchain-core** (`v1.6.4`): Stable base abstractions. Major version bumps are rare and announced in advance. Deprecations carry multiple minor versions of notice. This is the "least-moving" part of the ecosystem.
+- **langchain-core** (`v1.6.5`): Stable base abstractions. Major version bumps are rare and announced in advance. Deprecations carry multiple minor versions of notice. This is the "least-moving" part of the ecosystem.
 
-- **langchain** (`v1.4.2`): Main user-facing package. Minor versions may add new agent patterns, middleware types, or orchestration improvements. Patch versions fix bugs. Requires specific langchain-core version (e.g., `>=1.6.4,<2.0.0`).
+- **langchain** (`v1.4.2`): Main user-facing package. Minor versions may add new agent patterns, middleware types, or orchestration improvements. Patch versions fix bugs. Requires specific langchain-core version (e.g., `>=1.6.3,<2.0.0`).
 
 - **langchain-classic** (`v1.0.8`): Legacy package for backward compatibility. Provides old chains, `langchain-community` re-exports, and deprecated APIs. New projects should use `langchain` instead.
 

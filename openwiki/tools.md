@@ -3,9 +3,6 @@ type: "Reference"
 title: "Tools and Tool Binding"
 description: "LangChain's tool system enables agents and language models to execute structured actions through schema-aware components with automatic validation, error handling, and callback integration."
 tags: ["tool", "agent", "schema", "runnable", "execution"]
-verified:
-  - by: openwiki/0.5.0
-    at: 2026-09-21T08:30:16.745Z
 sources:
   - id: openwiki-source-9861ba5cf0c42c142cf732f9
     resource: repo://libs/core/langchain_core/messages/tool.py

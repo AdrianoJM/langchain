@@ -3,9 +3,6 @@ type: "Reference"
 title: "Agent Factory and create_agent"
 description: "The agent factory constructs state machines that orchestrate conversation flow between a language model, tool execution, and middleware layers. The create_agent function handles tool binding, structured output, state schema resolution, and graph compilation."
 tags: [agents, factory, state-machine, middleware, langgraph]
-verified:
-  - by: openwiki/0.5.0
-    at: 2026-09-21T08:30:16.745Z
 sources:
   - id: openwiki-source-71e882e1ac9757ea8e959a7c
     resource: repo://libs/langchain_v1/langchain/agents/factory.py
@@ -15,7 +12,10 @@ sources:
     resource: repo://libs/langchain_v1/langchain/agents/middleware/_trace_policy.py
   - id: openwiki-source-03e8ca0eebe37feda8566793
     resource: repo://libs/langchain_v1/langchain/agents/middleware/types.py
-generated: { by: "openwiki/0.5.0", at: "2026-09-21T08:30:16.745Z" }
+generated: { by: "openwiki/0.5.0", at: "2026-09-25T14:07:13.637Z" }
+verified:
+  - by: openwiki/0.5.0
+    at: 2026-09-25T14:07:13.637Z
 ---
 
 ## Overview
@@ -74,6 +74,30 @@ Agent execution flow showing middleware hooks at each stage.
 - **After Model**: Runs after_model hooks after model output (runs each loop iteration).
 - **Tools Node**: Executes tools returned by the model. Only added if tools are defined. Skipped if model returns no tool calls.
 - **Exit Node**: Runs after_agent hooks once at end, then exits the graph.
+
+### Node and Edge Construction
+
+The factory constructs the StateGraph by:
+
+1. **Determining node destinations** based on which middleware hooks are present:
+   - `entry_node`: First before_agent hook (if any), else first before_model hook (if any), else "model"
+   - `loop_entry_node`: First before_model hook (if any), else "model"
+   - `loop_exit_node`: First after_model hook (if any), else "model"
+   - `exit_node`: Last after_agent hook (if any), else END
+
+2. **Adding nodes** for each hook implementation:
+   - Model node: `RunnableCallable(model_node, amodel_node, trace=False)` — wraps sync/async model execution
+   - Tools node (optional): `ToolNode(tools=available_tools, ...)` — batches and executes pending tool calls
+   - Middleware hook nodes: One node per middleware per hook, supporting sync/async variants via `RunnableCallable`
+
+3. **Defining edges**:
+   - `START → entry_node` (always)
+   - `entry_node → loop_entry_node` (via before_agent middleware chain)
+   - `loop_entry_node → model` (via before_model middleware chain)
+   - `model → loop_exit_node` (direct if no after_model, else via after_model chain)
+   - `loop_exit_node → tools | exit_node` (conditional based on tool calls)
+   - `tools → loop_entry_node | exit_node` (conditional based on tool results)
+   - `exit_node → END` (via after_agent middleware chain)
 
 ## Core Concepts
 
@@ -331,14 +355,24 @@ Tools are registered at agent creation. Supported formats:
 
 ### Tool Execution Flow
 
-1. Model returns `AIMessage` with `tool_calls` list.
-2. Conditional routing checks for pending tool calls (not yet executed).
-3. **ToolNode** batches pending calls and executes them in parallel (or sequentially, depending on config).
-4. Execution results are wrapped in `ToolMessage`s and added to state.
-5. Loop back to loop_entry node unless:
-   - All executed tools have `return_direct=True`
-   - A structured output tool was executed
-   - No pending tool calls remain
+The model-to-tools conditional edge evaluates model output and routes accordingly:
+
+1. **Check for tool calls**: If the AIMessage has no tool_calls, exit the loop.
+2. **Identify pending calls**: Filter tool calls to exclude already-executed (have ToolMessage) and structured output tools.
+3. **Route to tools node**: If there are pending tool calls, create `Send` objects for each and dispatch to the tools node.
+4. **Check structured output**: If a structured response was produced, exit the loop (no further tool execution needed).
+5. **Handle artificial messages**: If there are tool calls but no pending ones (e.g., injected by middleware), loop back to the model.
+
+**ToolNode Execution** (if reached):
+- Receives batches of pending tool calls via `Send` messages
+- Executes each tool via `wrap_tool_call` middleware (if any)
+- Wraps results in `ToolMessage`s with the original `tool_call_id`
+- Returns to the tools-to-model edge
+
+**Tools-to-Model Routing** (from tools node):
+- Exit condition 1: All executed client-side tools have `return_direct=True` → exit loop
+- Exit condition 2: A structured output tool was executed successfully → exit loop
+- Default: Loop back to loop_entry_node so the model can process tool results
 
 ### Dynamic Tools
 
@@ -590,6 +624,45 @@ agent = create_agent(
 | `interrupt_after` | `list[str]` | `None` | Pause after these nodes |
 | `debug` | `bool` | `False` | Verbose logging |
 | `name` | `str` | `None` | Graph identifier |
+
+## Execution Loop and Routing
+
+The agent's core loop is driven by conditional edges that route between nodes based on model output and state:
+
+**Model to Tools/Model Edge** (`_make_model_to_tools_edge`):
+1. If `jump_to` is set by middleware, use it to override routing
+2. If no AIMessage exists in state, exit the loop
+3. If the model returned no tool calls, exit the loop
+4. If there are pending tool calls (not yet executed and not structured output tools), send to tools node for execution
+5. If a structured response was produced, exit the loop
+6. If there are artificial tool messages (no pending calls), loop back to model for reprocessing
+
+**Tools to Model Edge** (`_make_tools_to_model_edge`):
+1. If any client-side tool execution had `return_direct=True`, exit the loop
+2. If a structured output tool was called successfully, exit the loop
+3. Otherwise, loop back to the model node to process tool results
+
+**Message Repair**: Before each model invocation, the factory patches invalid tool calls (missing schemas, etc.) using `_patch_invalid_tool_calls`, which adds human-readable error messages to prevent model confusion.
+
+## Internal Model Binding and Execution
+
+The factory constructs a **unified model node** wrapping both sync and async variants:
+
+```python
+graph.add_node("model", RunnableCallable(model_node, amodel_node, trace=False))
+```
+
+**Sync Path** (`model_node`):
+1. Creates a `ModelRequest` with current state, messages, tools, and response format
+2. Chains through sync `wrap_model_call` middleware if present, or executes model directly
+3. Calls `_execute_model_sync` which binds tools and invokes `model.invoke(messages)`
+4. Parses structured output if response_format was set
+5. Returns `Command` objects containing messages and optional structured response
+
+**Async Path** (`amodel_node`):
+1. Identical to sync, but uses `model.ainvoke()` and async middleware handlers
+
+**RunnableCallable** automatically dispatches to the appropriate variant at runtime. If middleware implements only sync, sync invocation works; async raises `NotImplementedError`. If only async is defined, sync raises; async succeeds.
 
 ## See Also
 
