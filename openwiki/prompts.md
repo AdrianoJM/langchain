@@ -1,11 +1,11 @@
 ---
 type: "Concept"
-title: "Prompt Templates and Few-Shot Learning"
-description: "Prompt templates define message sequences and variable substitution patterns for chat models. Few-shot learning selects examples dynamically to teach models by example."
-tags: [prompt, template, few-shot, example-selection, variable-substitution, structured-output]
+title: "Prompts and Prompt Templates"
+description: "Prompt templates provide a flexible system for constructing dynamic prompts with variable substitution, message composition, and optional structured output. Templates support multiple formatting engines and compose with Runnables for chain building."
+tags: [prompt, template, message-prompt, few-shot, example-selector, partial-application, runnable-interface, structured-output]
 verified:
   - by: openwiki/0.5.0
-    at: 2026-09-21T08:30:16.745Z
+    at: 2026-09-25T14:07:13.637Z
 sources:
   - id: openwiki-source-1f4e0a5b877db4f050f2a34c
     resource: repo://libs/core/langchain_core/example_selectors/base.py
@@ -13,6 +13,8 @@ sources:
     resource: repo://libs/core/langchain_core/example_selectors/length_based.py
   - id: openwiki-source-5e027af8cc764d2750129cf1
     resource: repo://libs/core/langchain_core/example_selectors/semantic_similarity.py
+  - id: openwiki-source-269af2bb49a21bd6c548b3f0
+    resource: repo://libs/core/langchain_core/prompt_values.py
   - id: openwiki-source-03d7415879ed05a392edd62d
     resource: repo://libs/core/langchain_core/prompts/base.py
   - id: openwiki-source-15fdd645c1ee76ae559799c1
@@ -25,14 +27,43 @@ sources:
     resource: repo://libs/core/langchain_core/prompts/string.py
   - id: openwiki-source-204b5e61a019044332bd2dd4
     resource: repo://libs/core/langchain_core/prompts/structured.py
-generated: { by: "openwiki/0.5.0", at: "2026-09-03T15:18:34.589Z" }
+generated: { by: "openwiki/0.5.0", at: "2026-09-25T14:07:13.637Z" }
 ---
 
 ## Overview
 
-LangChain's **prompt templating system** provides a flexible, composable way to construct messages for language models. Prompts accept input variables, format them into message sequences, and optionally parse structured output. The system distinguishes between **string templates** (for raw text) and **chat templates** (sequences of typed messages). **Few-shot prompt templates** add the capability to select and inject examples dynamically, teaching models by demonstration.
+LangChain's **prompt templating system** provides a flexible, composable way to construct messages for language models. Prompts accept input variables, format them into message sequences, and optionally parse structured output. The system distinguishes between **string templates** (for raw text) and **chat templates** (sequences of typed messages). **Few-shot prompt templates** add the capability to select and inject examples dynamically, teaching models by demonstration. All prompts implement the `Runnable` interface, enabling composition into chains with models, output parsers, and other components.
 
 ## Fundamental Concepts
+
+### Prompt Value Types
+
+Prompts produce `PromptValue` objects that represent formatted input for language models. `PromptValue` is an abstract base class with two main subtypes:
+
+**`StringPromptValue`**: Holds a single string, convertible to both text and messages (wraps the text in a `HumanMessage`).
+
+**`ChatPromptValue`**: Holds a list of `BaseMessage` objects (system, human, AI, tool messages) representing a conversation.
+
+Both types implement `to_string()` and `to_messages()` methods, allowing seamless conversion between chat and text-only APIs.
+
+```python
+from langchain_core.prompt_values import StringPromptValue, ChatPromptValue
+from langchain_core.messages import SystemMessage, HumanMessage
+
+# String prompt value
+string_prompt = StringPromptValue(text="Hello, world!")
+string_prompt.to_string()      # "Hello, world!"
+string_prompt.to_messages()    # [HumanMessage(content="Hello, world!")]
+
+# Chat prompt value
+messages = [
+    SystemMessage(content="You are helpful."),
+    HumanMessage(content="What is 2+2?"),
+]
+chat_prompt = ChatPromptValue(messages=messages)
+chat_prompt.to_string()        # concatenated message text
+chat_prompt.to_messages()      # [SystemMessage(...), HumanMessage(...)]
+```
 
 ### Prompt Types
 
@@ -85,7 +116,7 @@ A `ChatPromptTemplate` sequences message prompt templates into a conversation st
 ```python
 from langchain_core.prompts import ChatPromptTemplate
 
-# Tuple shorthand
+# Tuple shorthand (recommended)
 template = ChatPromptTemplate.from_messages([
     ("system", "You are a helpful assistant."),
     ("human", "Hello, {name}"),
@@ -93,25 +124,27 @@ template = ChatPromptTemplate.from_messages([
     ("human", "{user_input}"),
 ])
 
-# Or direct list construction
+# Direct constructor
 template = ChatPromptTemplate([
     ("system", "You are a helpful assistant."),
     ("human", "Hello, {name}"),
 ])
+
+# from_template shorthand (single human message)
+template = ChatPromptTemplate.from_template("Answer this: {question}")
+# Equivalent to: ChatPromptTemplate.from_messages([("human", "Answer this: {question}")])
 ```
 
-Supported message types in the shorthand syntax:
+**Supported message types in the shorthand syntax:**
 - `"system"` → `SystemMessagePromptTemplate`
-- `"human"` → `HumanMessagePromptTemplate`
-- `"ai"` → `AIMessagePromptTemplate`
-- `"user"` → Alias for `"human"`
-- `"assistant"` → Alias for `"ai"`
+- `"human"` / `"user"` → `HumanMessagePromptTemplate`
+- `"ai"` / `"assistant"` → `AIMessagePromptTemplate`
 - `"tool"` / `"function"` → `ToolMessagePromptTemplate` / `FunctionMessagePromptTemplate`
 - `"placeholder"` → `MessagesPlaceholder` for dynamic message lists
 
 **Key methods:**
 - `format_messages(**kwargs)`: Returns a list of `BaseMessage` objects.
-- `invoke(dict)`: Runnable interface, returns `ChatPromptValue` containing formatted messages.
+- `invoke(dict)` or `invoke(single_value)`: Runnable interface, returns `ChatPromptValue` containing formatted messages.
 - `format(**kwargs)`: Converts message list to a single string (useful for debugging or non-chat APIs).
 
 #### MessagesPlaceholder
@@ -140,6 +173,11 @@ result = template.invoke({
 
 The `optional=True` flag allows the placeholder to be omitted from inputs; if not provided, an empty list is substituted. The `n_messages` parameter limits how many recent messages are included (useful for token budgets).
 
+```python
+# Limit to last 5 messages only
+placeholder = MessagesPlaceholder("history", n_messages=5)
+```
+
 ### Template Variable Substitution
 
 Prompts automatically detect variable names from template syntax and require them at format time.
@@ -166,7 +204,9 @@ output = partial_prompt.format(question="How are you?")
 # Only 'question' is required now
 ```
 
-When a prompt has exactly **one** input variable, the template can accept a non-dict argument directly:
+The `partial()` method returns a **new** `PromptTemplate` instance with updated `input_variables` and `partial_variables`; the original is unchanged, enabling safe composition and caching.
+
+**Single-variable auto-wrapping**: When a prompt has exactly **one** input variable, the template can accept a non-dict argument directly:
 
 ```python
 template = ChatPromptTemplate.from_messages([
@@ -284,8 +324,14 @@ class BaseExampleSelector:
     def add_example(self, example: dict[str, str]) -> Any:
         """Add a new example to the store."""
         
+    async def aadd_example(self, example: dict[str, str]) -> Any:
+        """Async add a new example to the store."""
+        
     def select_examples(self, input_variables: dict[str, str]) -> list[dict[str, Any]]:
         """Select which examples to use based on inputs."""
+        
+    async def aselect_examples(self, input_variables: dict[str, str]) -> list[dict[str, Any]]:
+        """Async select which examples to use based on inputs."""
 ```
 
 ### SemanticSimilarityExampleSelector
@@ -295,7 +341,7 @@ Embeds examples and input into a vector space, retrieving the `k` most similar e
 ```python
 from langchain_core.example_selectors import SemanticSimilarityExampleSelector
 from langchain_core.embeddings import OpenAIEmbeddings
-from langchain_core.vectorstores import Chroma
+from langchain_community.vectorstores import Chroma
 from langchain_core.prompts import PromptTemplate, FewShotPromptTemplate
 
 examples = [
@@ -439,6 +485,8 @@ print(result)
 - `stream(dict)`: Streaming mode (rarely used for prompts, more common downstream).
 - `batch(list[dict])`: Batch formatting multiple inputs.
 
+The `invoke()` method also integrates with LangChain's tracing system: metadata and tags are automatically recorded and propagated to LangSmith and other observability backends.
+
 ## Prompt Composition
 
 Prompts compose via the `+` operator, merging messages and variables.
@@ -468,9 +516,9 @@ result = combined.invoke({"bot_name": "Alice", "user_input": "Hello!"})
 - When combining `ChatPromptTemplate` instances, messages are concatenated.
 - Input variables from both templates are merged.
 - Partial variables are merged; conflicting keys raise an error.
-- Templates must have compatible formats (both f-string, both mustache, etc.).
+- You can also compose with `BaseMessagePromptTemplate`, `BaseMessage`, or raw strings (strings are wrapped in `HumanMessagePromptTemplate`).
 
-## Prompt Loading from Files
+## Prompt Serialization and Loading
 
 **Note:** Prompt serialization and loading via the old `save()` / `load_prompt_from_config()` API is deprecated in favor of using `dumpd()` / `loads()` from `langchain_core.load`.
 
@@ -502,27 +550,7 @@ prompt_dict = dumpd(prompt)
 # Contains nested structure compatible with loads()
 ```
 
-## Integration with Agent Factory
-
-Prompts are a core input to the **Agent Factory** (`create_agent`), providing the conversational context for agent reasoning and tool use.
-
-```python
-from langchain.agents import create_agent
-from langchain_core.prompts import ChatPromptTemplate
-
-system_template = ChatPromptTemplate.from_messages([
-    ("system", "You are a helpful weather assistant."),
-])
-
-# Or use a simple string
-agent = create_agent(
-    model="openai:gpt-4o",
-    tools=[weather_tool],
-    system_prompt="You are a helpful weather assistant."
-)
-```
-
-The agent factory internally compiles prompts with the model and tool bindings, managing message flow through the state machine. Middleware can intercept and modify prompts before model invocation via the `wrap_model_call` hook, enabling use cases like prompt optimization or safety filters.
+The serialized format includes all template metadata (variable names, partial variables, template format) but excludes `FewShotPromptTemplate` and dynamic selectors, which are not serializable.
 
 ## Security Considerations
 

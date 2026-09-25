@@ -1,7 +1,11 @@
 ---
 type: "Reference"
 title: "CI/CD Workflows: GitHub Actions and Release Process"
-openwiki_generated: true
+description: "Comprehensive overview of LangChain's GitHub Actions workflows for PR checks, testing, releasing, and documentation updates across a monorepo of core and partner packages."
+tags: ["ci", "github-actions", "testing", "release-management", "monorepo", "automation"]
+verified:
+  - by: openwiki/0.5.0
+    at: 2026-09-25T14:07:13.637Z
 sources:
   - id: openwiki-source-34e57b5a3a0c875639ab72a7
     resource: repo://.github/scripts/check_diff.py
@@ -27,12 +31,8 @@ sources:
     resource: repo://.github/workflows/pr_labeler.yml
   - id: openwiki-source-12805fbf767dc2a3e238645e
     resource: repo://.github/workflows/pr_lint.yml
-generated: { by: "openwiki/0.5.0", at: "2026-09-21T08:30:16.745Z" }
-verified:
-  - by: openwiki/0.5.0
-    at: 2026-09-21T08:30:16.745Z
+generated: { by: "openwiki/0.5.0", at: "2026-09-25T14:07:13.637Z" }
 ---
-
 
 # CI/CD Workflows: GitHub Actions and Release Process
 
@@ -60,57 +60,59 @@ The workflow begins with a change detection phase:
 4. Generates separate test matrices for linting, unit tests, Pydantic compatibility tests, integration test compilation, VCR cassette tests, and extended test suites
 5. Outputs are passed as JSON to downstream jobs via matrix strategy
 
-This detection ensures only affected packages are tested, optimizing CI runtime.
+This detection ensures only affected packages are tested, optimizing CI runtime. When more than 300 files change (indicating a possible incomplete diff), all packages are tested as a safety measure. The VCR package list and ignored partners (e.g., huggingface due to CI instability) are configurable in the check_diff.py script.
 
 ### Linting Pipeline (`_lint.yml`)
 
 Runs on affected packages with Python 3.11 (configurable):
 
-- **Ruff analysis**: Code style, import sorting, and rule enforcement with inline GitHub annotations
+- **Ruff analysis**: Code style, import sorting, and rule enforcement with inline GitHub annotations (via `RUFF_OUTPUT_FORMAT: github`)
 - **MyPy type checking**: Static type verification
 - **Markdown linting**: Documentation quality checks (via `.markdownlint.json`)
 
-Tools are sourced from dependency groups: `lint` and `typing`. The workflow installs both package code and test code dependencies, running `make lint_package` and `make lint_tests` targets.
+Tools are sourced from dependency groups: `lint` and `typing`. The workflow installs both package code and test code dependencies, running `make lint_package` and `make lint_tests` targets. For partner packages, it also installs `test_integration` dependencies.
 
 ### Unit Testing (`_test.yml`)
 
 Runs matrix tests across Python versions with dependency constraint verification:
 
 **Matrix dimensions**:
-- Python 3.10 through 3.14 (per-package configuration)
+- Python 3.10 through 3.14 (per-package configuration: core runs 3.10-3.14; others run 3.10 and 3.14)
 - Current locked dependencies (from `uv.lock`)
 - Minimum supported dependency versions
 
 **Two-phase testing**:
 
 1. **Current dependencies**: Runs full test suite against versions in `uv.lock`
-2. **Minimum dependencies**: Calculates minimum versions from `pyproject.toml` constraints, downgrades via pip, and reruns tests to ensure compatibility
+2. **Minimum dependencies**: Calculates minimum versions from `pyproject.toml` constraints via `get_min_versions.py` script, downgrades via pip, and reruns tests to ensure compatibility
 
-The workflow uses `make test PYTEST_EXTRA=-q` and `make tests PYTEST_EXTRA=-q` targets, and verifies the working directory remains clean (no untracked generated files).
+The workflow uses `make test PYTEST_EXTRA=-q` and `make tests PYTEST_EXTRA=-q` targets, and verifies the working directory remains clean (no untracked generated files). The `get_min_versions.py` script extracts version constraints and queries PyPI for minimum published versions satisfying those constraints, supporting two modes: `pull_request` (lenient) and `release` (strict with prerelease rejection).
 
 ### Pydantic Compatibility Testing (`_test_pydantic.yml`)
 
-Tests affected packages against multiple Pydantic versions (e.g., v1 and v2 compatibility):
+Tests affected packages against multiple Pydantic versions (e.g., v2.x compatibility):
 
 - Triggered when Pydantic version constraints or dependent code changes
-- Configurable per-package via `pyproject.toml`
-- Runs matrix over specified Pydantic versions
+- Dynamically determines test range by intersecting package's min/max Pydantic versions with core's min/max versions
+- Configurable per-package via `pyproject.toml` and `uv.lock`
+- Runs matrix over specified Pydantic versions (e.g., 2.0, 2.1, 2.2)
 
 ### VCR Cassette Tests (`_test_vcr.yml`)
 
 Validates integration tests backed by recorded HTTP cassettes:
 
-- Runs in playback-only mode (no API credentials required)
+- Runs in playback-only mode with fake API credentials (no real API keys required)
 - Detects stale cassettes from test input changes without re-recording
 - Enables fast, repeatable integration test feedback
+- Runs `make test_vcr` target
 
-Only triggered for packages with VCR cassettes (currently `libs/partners/openai`).
+Only triggered for packages with VCR cassettes (currently `libs/partners/openai`). Marked with `VCR_PACKAGES` set in check_diff.py.
 
 ### Integration Test Compilation (`_compile_integration_test.yml`)
 
 Performs shallow integration test validation:
 
-- Compiles test modules without executing them
+- Compiles test modules without executing them via `pytest -m compile tests/integration_tests`
 - Catches import errors and obvious syntax issues
 - Provides quick feedback loop without running expensive external API calls
 
@@ -150,7 +152,7 @@ The release workflow is manually triggered via GitHub Actions UI (or can be call
 **Job: `build`** (isolated permissions for security):
 
 1. **Version verification**: Checks `pyproject.toml` version against input, fails if mismatch
-2. **PyPI availability check**: Queries PyPI to ensure version not already published (PEP 440 normalization applied)
+2. **PyPI availability check**: Queries PyPI per-version endpoint to ensure version not already published, applying PEP 440 normalization (e.g., `0.1.0-rc1` and `0.1.0rc1` resolve to same release)
 3. **Build**: Runs `uv build` to create wheel and sdist distributions
 4. **Artifact upload**: Stores `dist/` directory for downstream jobs
 
@@ -161,10 +163,11 @@ Security rationale: Separates build (no credentials) from publishing (trusted pu
 **Job: `release-notes`**:
 
 1. **Tag detection**: Finds previous release tag via git history
-   - For pre-releases: Matches base version; falls back to latest release
+   - For pre-releases: Matches base version (e.g., 0.1.0 for 0.1.0-rc1); falls back to latest release
    - For stable releases: Searches for previous patch version; falls back to latest
+   - First releases explicitly marked with full commit history
 2. **Changelog extraction**: Runs `git log --format="%s" <prev-tag>..HEAD -- <working-dir>` to collect commit messages
-3. **First release handling**: Explicitly marks initial releases, uses full commit history
+3. **Tag validation**: Confirms previous tag exists in git repo before proceeding
 
 ### Pre-Release Checks
 
@@ -187,21 +190,26 @@ Security rationale: Separates build (no credentials) from publishing (trusted pu
 **Job: `publish`** (Production PyPI):
 - Uses trusted publishing to production PyPI
 - Only runs if all prior checks pass
-- Creates GitHub Release with generated release notes
+- Publishes wheel and sdist distributions with hash verification enabled
+
+**Job: `mark-release`** (GitHub Release):
+- Creates GitHub Release with generated release notes and release tag
+- Attaches built wheel and sdist as artifacts
+- Sets `makeLatest` flag only for langchain-core releases
 
 ### Compatibility Testing
 
 **Job: `test-prior-published-packages-against-new-core`**:
 - Only runs for `libs/core` releases
-- Tests previously-published partner packages (e.g., langchain-openai, langchain-anthropic) against new core
-- Fetches latest partner tag from git, installs new core wheel, runs tests
-- Can skip per-partner via `skip-prior-published-package-checks` input
+- Tests previously-published partner packages (anthropic, openai) against new core
+- Fetches latest non-yanked partner tag from git, installs new core wheel, runs unit and integration tests
+- Can skip per-partner via `skip-prior-published-package-checks` input (options: none, anthropic, openai, all)
 
 **Job: `test-dependents`**:
 - Only runs for `libs/core` or `libs/langchain_v1` releases
-- Checks external dependent packages (e.g., deepagents)
+- Checks external dependent packages (e.g., deepagents from langchain-ai/deepagents)
 - Tests Python 3.11 and 3.13
-- Ensures breaking changes are caught before publish
+- Fetches dependent package separately, installs new core wheel alongside its test dependencies, runs `make test` target
 
 ## Integration Testing (`integration_tests.yml`)
 
@@ -214,7 +222,7 @@ Scheduled daily (1 PM UTC) with manual dispatch override capability.
 - **Default scope**: Tests 9 partner libraries (OpenAI, Anthropic, Fireworks, Groq, MistralAI, XAI, Google VertexAI, Google GenAI, AWS)
 - **Python versions**: 3.10 and 3.14 by default; overridable via input
 - **Selective testing**: Can select single library, exclude libraries, or override Python versions
-- **Scope security**: Only runs on main repository; manual dispatch allowed from forks
+- **Scope security**: Only runs on main repository (langchain-ai/langchain); manual dispatch allowed from forks
 
 ### Integration Test Execution
 
@@ -228,16 +236,7 @@ Scheduled daily (1 PM UTC) with manual dispatch override capability.
 
 **Credentials**: Receives 30+ environment variables covering OpenAI, Anthropic, Google, AWS, Azure, Groq, MistralAI, HuggingFace, and more.
 
-## Auto-Labeling Workflows
-
-### Issue Auto-Labeling (`auto-label-by-package.yml`)
-
-Fires when issues are opened or edited:
-
-1. Parses issue body for `## Package` section
-2. Maps package name (e.g., "langchain-openai") to label (e.g., "openai")
-3. Adds/removes labels to match selected package(s)
-4. Supports both dropdown (single) and checkbox (multi-select) formats
+## PR Linting & Labeling
 
 ### PR Title Linting (`pr_lint.yml`)
 
@@ -245,12 +244,21 @@ Enforces Conventional Commits 1.0.0 format on all pull request titles:
 
 - **Format**: `<type>[optional scope]: <description>` (e.g., `feat(core): add multi-tenant support`)
 - **Allowed types**: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert, release, hotfix
-- **Optional scope**: Scopes for specific packages (core, langchain, anthropic, openai, etc.) or cross-cutting concerns (infra, deps)
+- **Optional scope**: Scopes for specific packages (core, langchain, anthropic, openai, etc.) or cross-cutting concerns (infra, deps, partners)
 - **Breaking changes**: Append `!` after type/scope (e.g., `feat!: remove deprecated API`)
-- **Release commits**: Must be `release(scope): x.y.z` format
-- **Validation**: Uses `amannn/action-semantic-pull-request` with empty scope rejection
+- **Release commits**: Must be `release(scope): x.y.z` format (no body, footer, or surrounding text)
+- **Validation**: Uses `amannn/action-semantic-pull-request` with custom empty scope rejection
 
-Empty scope parentheses are rejected; PR must either omit parentheses (no scope) or provide a valid scope.
+Empty scope parentheses are rejected; PR must either omit parentheses (no scope) or provide a valid scope. Available scopes include: core, langchain, langchain-classic, model-profiles, standard-tests, text-splitters, docs, all partner names (anthropic, openai, etc.), and cross-cutting concerns (infra, deps, partners).
+
+### Issue Auto-Labeling (`auto-label-by-package.yml`)
+
+Fires when issues are opened or edited:
+
+1. Parses issue body for `## Package` section
+2. Maps package name (e.g., "langchain-openai") to label (e.g., "openai") via JSON mapping table
+3. Adds/removes labels to match selected package(s)
+4. Supports both dropdown (single) and checkbox (multi-select) formats
 
 ### PR Labeling (`pr_labeler.yml`)
 
@@ -262,20 +270,22 @@ Unified PR labeler applying size, file-based, title-based, and contributor class
 - Contributor classification: Checks org membership to tag external contributions
 - Uses GitHub App for organization membership verification
 
-Consolidates multiple prior workflows into single sequential run to eliminate race conditions.
+Consolidates multiple prior workflows into single sequential run to eliminate race conditions via concurrency locks.
 
 ## OpenWiki Auto-Update (`openwiki-update.yml`)
 
 Runs on schedule (8 AM UTC daily) or manual dispatch:
 
 1. Checks out full repository history (required for diff-against-HEAD)
-2. Installs Node.js and OpenWiki CLI
+2. Installs Node.js 22 and OpenWiki CLI (0.5.0) with optional Mermaid (11.16.0) and jsdom (29.1.1)
 3. Runs `openwiki code --update --print` to regenerate documentation
-4. Removes transient state file
-5. Creates/updates pull request with changes
+4. Removes transient state file (`openwiki/.run.json`)
+5. Creates/updates pull request with changes to openwiki/, AGENTS.md, and workflow file
 6. Preserves partial progress on failure for baseline establishment
 
-Uses LangSmith tracing for observability.
+Failure handling: When OpenWiki encounters an error, the workflow continues to create a PR with any completed pages, allowing the operator to merge partial progress and establish a baseline for the next run.
+
+Uses LangSmith tracing for observability (via OPENWIKI_LANGSMITH_API_KEY). Runs with Anthropic Claude Haiku as the documentation provider.
 
 ## Dependency Pinning & Version Management
 
@@ -287,6 +297,8 @@ All CI jobs set `UV_FROZEN=true` and `UV_NO_SYNC=true` (when applicable):
 - Prevents transitive dependency surprises in CI
 - Each job explicitly pins Python version and dependency revisions
 
+Exception: Release pre-checks explicitly disable caching (`enable-cache: false`) to catch missing dependencies that might be masked by cached virtual environments.
+
 ### Minimum Version Testing
 
 The `get_min_versions.py` script extracts version constraints from `pyproject.toml` and queries PyPI for minimum published versions satisfying those constraints.
@@ -296,6 +308,8 @@ Example: If constraint is `langchain-core>=0.3.0,<1.0`, the script finds and ins
 Two modes:
 - `pull_request`: Tests against minimum with some leniency (used in PR CI)
 - `release`: Stricter testing with prerelease rejection (used in release validation)
+
+Minimum version tests reinstall packages in a fresh virtual environment context (`VIRTUAL_ENV=.venv uv pip install`) rather than via constraint relaxation alone.
 
 ## Release Policy
 
@@ -334,10 +348,11 @@ Two modes:
 **Linting & formatting**:
 - `RUFF_OUTPUT_FORMAT: github`: Inline GitHub annotations for linter violations
 
-**LangSmith tracing** (optional):
-- `LANGSMITH_API_KEY`: Optional tracing of CI workflows themselves
-- `LANGCHAIN_TRACING_V2: true`: Enable tracing
-- `LANGCHAIN_PROJECT: openwiki`: LangSmith project name
+**OpenWiki configuration**:
+- `OPENWIKI_PROVIDER: anthropic`: LLM provider for documentation generation
+- `OPENWIKI_MODEL_ID: claude-haiku-4-5`: Model to use
+- `ANTHROPIC_API_KEY`: Anthropic API credentials
+- `OPENWIKI_LANGSMITH_API_KEY`: Optional LangSmith tracing (supports multiple workspaces via OPENWIKI_LANGSMITH_API_KEY_2, _3, etc.)
 
 ### GitHub Actions Permissions
 
@@ -366,6 +381,7 @@ Isolated jobs (build, testing) receive no write permissions; publishing jobs run
 4. **Change detection scope**: VCR and extended test matrices only include packages with appropriate markers; adding test files without markers won't trigger corresponding test suites
 5. **Prerelease blocking**: Stable releases reject any prerelease dependencies, preventing version resolution issues in downstream users
 6. **Tag/version synchronization**: Release workflow validates git tags match expected version format before publishing, catching manual tag drift
+7. **Concurrency limits**: Integration tests use concurrency locks per (package, python-version) to serialize same-package runs and prevent credential conflicts
 
 ## Extension Points
 
@@ -374,4 +390,5 @@ Isolated jobs (build, testing) receive no write permissions; publishing jobs run
 3. **Adding new linting/type checkers**: Extend `_lint.yml` job steps and dependency groups; ensure `make lint_package` target exists
 4. **Adding integration test credentials**: Add environment variable to `integration_tests.yml` job and ensure `make integration_tests` target handles optional credentials
 5. **Custom test suites**: Create `extended_testing_deps.txt` in package directory and define `make extended_tests` target
-6. **OpenWiki pages**: Add to `openwiki/` directory; auto-updated on each scheduled run
+6. **External dependencies**: Add to `test-dependents` matrix in `_release.yml` for core/langchain_v1 releases
+7. **OpenWiki pages**: Add to `openwiki/` directory; auto-updated on each scheduled run

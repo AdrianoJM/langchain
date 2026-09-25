@@ -14,10 +14,10 @@ sources:
     resource: repo://libs/langchain_v1/langchain/agents/middleware/tool_error.py
   - id: openwiki-source-03e8ca0eebe37feda8566793
     resource: repo://libs/langchain_v1/langchain/agents/middleware/types.py
-generated: { by: "openwiki/0.5.0", at: "2026-09-08T08:27:09.597Z" }
+generated: { by: "openwiki/0.5.0", at: "2026-09-25T14:07:13.637Z" }
 verified:
   - by: openwiki/0.5.0
-    at: 2026-09-21T08:30:16.745Z
+    at: 2026-09-25T14:07:13.637Z
 ---
 
 ## Overview
@@ -161,6 +161,119 @@ class AgentMiddleware(Generic[StateT, ContextT, ResponseT]):
     """Stream transformer factories for streaming customization."""
 ```
 
+## Request and Response Types
+
+### ModelRequest
+
+```python
+@dataclass
+class ModelRequest(Generic[ContextT]):
+    """Request context for model execution."""
+    
+    model: BaseChatModel          # The model to invoke
+    messages: list[AnyMessage]    # Messages (excluding system message)
+    system_message: SystemMessage | None  # System instructions
+    tool_choice: Any              # Tool selection strategy
+    tools: list[BaseTool | dict]  # Available tools
+    response_format: ResponseFormat[Any] | None  # Structured output format
+    state: AgentState[Any]        # Full agent state
+    runtime: Runtime[ContextT]    # Runtime context
+    model_settings: dict[str, Any]  # Additional model parameters
+```
+
+**Immutable Pattern**: Middleware should not mutate `ModelRequest` directly. Use `request.override(**changes)` to create a new request with modifications. Direct attribute assignment is deprecated and raises `DeprecationWarning`.
+
+### ModelResponse
+
+```python
+@dataclass
+class ModelResponse(Generic[ResponseT]):
+    """Successful model execution result."""
+    
+    result: list[BaseMessage]                  # Messages (typically one AIMessage)
+    structured_response: ResponseT | None = None  # Parsed structured output
+```
+
+### ExtendedModelResponse
+
+```python
+@dataclass
+class ExtendedModelResponse(Generic[ResponseT]):
+    """Model response with optional LangGraph Command for additional state updates."""
+    
+    model_response: ModelResponse[ResponseT]
+    command: Command[Any] | None = None
+```
+
+Middleware can return `ExtendedModelResponse` to apply a command that modifies state after the model node completes. Commands are applied through state reducers, so messages in commands are **added** to existing messages (not replaced). When multiple middleware return commands, they are accumulated (inner-to-outer) and applied sequentially; messages accumulate through reducers, while non-reducer fields follow outermost-wins semantics.
+
+### ToolCallRequest
+
+```python
+@dataclass
+class ToolCallRequest:
+    """Request context for tool execution."""
+    
+    tool_call: dict  # Tool call dict with 'id', 'name', 'args'
+    tool: BaseTool | None  # Resolved BaseTool instance (or None in batch mode)
+    state: AgentState[Any]  # Agent state at time of call
+    runtime: ToolRuntime  # Runtime context with tool-specific info
+```
+
+## Middleware Composition and Execution Order
+
+### Middleware Stack Execution
+
+When middleware is registered as `[M1, M2, M3]`:
+
+**Model Call Stack**:
+1. M1's `wrap_model_call` is entered first
+2. M1 calls handler → M2's `wrap_model_call` is entered
+3. M2 calls handler → M3's `wrap_model_call` is entered
+4. M3 calls handler → actual model execution
+5. M3 returns result to M2
+6. M2 can transform result and returns to M1
+7. M1 can transform result and returns to agent
+
+**Result**: Innermost middleware (M3, closest to model) executes first; outermost (M1) sees and can override all inner results.
+
+### State Updates and Commands
+
+State updates from hooks are merged using LangGraph reducers. For the `messages` field (which uses `add_messages` reducer), updates accumulate rather than replace.
+
+**Command Accumulation**: When middleware returns `ExtendedModelResponse` with `Command`, multiple commands are accumulated in a list (inner-to-outer order). The agent applies them sequentially after the model node completes.
+
+**Reducer Semantics**: Non-reducer fields in later commands override earlier ones (outermost middleware wins). The `messages` field is special: reducer-based fields like `messages` accumulate through `add_messages`.
+
+```mermaid
+sequenceDiagram
+    participant A as Agent
+    participant M1 as M1.wrap_model_call
+    participant M2 as M2.wrap_model_call
+    participant M3 as M3.wrap_model_call
+    participant Model as Model
+
+    A->>M1: ModelRequest
+    activate M1
+    M1->>M2: handler(request)
+    activate M2
+    M2->>M3: handler(request)
+    activate M3
+    M3->>Model: handler(request)
+    activate Model
+    Model->>M3: ModelResponse
+    deactivate Model
+    M3-->>M2: ModelResponse or ExtendedModelResponse
+    deactivate M3
+    M2-->>M1: Composed result with accumulated commands
+    deactivate M2
+    M1-->>A: Final result + all commands (inner-to-outer)
+    deactivate M1
+    A->>A: Apply commands sequentially with reducers
+```
+
+Middleware interception order and command accumulation during model call stack execution.
+
 ## Core Middleware Types and Patterns
 
 ### Model Execution Middleware
@@ -232,7 +345,9 @@ The middleware constructs `ActionRequest` objects (with name, args, and optional
 
 **ContextEditingMiddleware**: Allows dynamic modification of agent context (system message, available tools) during execution.
 
-**FileSearchMiddleware**: Integrates file search capabilities into the agent, retrieving relevant documents before model calls.
+**FilesystemFileSearchMiddleware**: Integrates file search capabilities into the agent, retrieving relevant documents before model calls.
+
+**SummarizationMiddleware**: Automatically summarizes long conversation histories to prevent context window overflow.
 
 ### System Tools Middleware
 
@@ -240,89 +355,11 @@ The middleware constructs `ActionRequest` objects (with name, args, and optional
 
 **TodoListMiddleware**: Adds persistent todo list management capability.
 
-## Request and Response Types
+**ProviderToolSearchMiddleware**: Integrates provider-specific tool search and discovery.
 
-### ModelRequest
+**LLMToolSelectorMiddleware**: Uses an LLM to select and filter available tools based on context.
 
-```python
-@dataclass
-class ModelRequest(Generic[ContextT]):
-    """Request context for model execution."""
-    
-    model: BaseChatModel          # The model to invoke
-    messages: list[AnyMessage]    # Messages (excluding system message)
-    system_message: SystemMessage | None  # System instructions
-    tool_choice: Any              # Tool selection strategy
-    tools: list[BaseTool | dict]  # Available tools
-    response_format: ResponseFormat[Any] | None  # Structured output format
-    state: AgentState[Any]        # Full agent state
-    runtime: Runtime[ContextT]    # Runtime context
-    model_settings: dict[str, Any]  # Additional model parameters
-```
-
-**Immutable Pattern**: Middleware should not mutate `ModelRequest` directly. Use `request.override(**changes)` to create a new request with modifications. Direct attribute assignment is deprecated and raises `DeprecationWarning`.
-
-### ModelResponse
-
-```python
-@dataclass
-class ModelResponse(Generic[ResponseT]):
-    """Successful model execution result."""
-    
-    result: list[BaseMessage]                  # Messages (typically one AIMessage)
-    structured_response: ResponseT | None = None  # Parsed structured output
-```
-
-### ExtendedModelResponse
-
-```python
-@dataclass
-class ExtendedModelResponse(Generic[ResponseT]):
-    """Model response with optional LangGraph Command for additional state updates."""
-    
-    model_response: ModelResponse[ResponseT]
-    command: Command[Any] | None = None
-```
-
-Middleware can return `ExtendedModelResponse` to apply a command that modifies state after the model node completes. Commands are applied through state reducers, so messages in commands are **added** to existing messages (not replaced).
-
-### ToolCallRequest
-
-```python
-@dataclass
-class ToolCallRequest:
-    """Request context for tool execution."""
-    
-    tool_call: dict  # Tool call dict with 'id', 'name', 'args'
-    tool: BaseTool | None  # Resolved BaseTool instance (or None in batch mode)
-    state: AgentState[Any]  # Agent state at time of call
-    runtime: ToolRuntime  # Runtime context with tool-specific info
-```
-
-## Composition and Execution Order
-
-### Middleware Stack Execution
-
-When middleware is registered as `[M1, M2, M3]`:
-
-**Model Call Stack**:
-1. M1's `wrap_model_call` is entered first
-2. M1 calls handler → M2's `wrap_model_call` is entered
-3. M2 calls handler → M3's `wrap_model_call` is entered
-4. M3 calls handler → actual model execution
-5. M3 returns result to M2
-6. M2 can transform result and returns to M1
-7. M1 can transform result and returns to agent
-
-**Result**: Innermost middleware (M3, closest to model) executes first; outermost (M1) sees and can override all inner results.
-
-### State Updates and Commands
-
-State updates from hooks are merged using LangGraph reducers. For the `messages` field (which uses `add_messages` reducer), updates accumulate rather than replace.
-
-**Command Accumulation**: When middleware returns `ExtendedModelResponse` with `Command`, multiple commands are accumulated in a list (inner-to-outer order). The agent applies them sequentially after the model node completes.
-
-**Reducer Semantics**: Non-reducer fields in later commands override earlier ones (outermost middleware wins). The `messages` field is special: reducer-based fields like `messages` accumulate through `add_messages`.
+**LLMToolEmulator**: Emulates tool calls with LLM predictions for testing or fallback scenarios.
 
 ## Writing Custom Middleware
 
@@ -446,7 +483,7 @@ agent = create_agent(
 )
 ```
 
-**Composition Rule**: First in the list = outermost (highest priority for interception and response transformation). The factory collects middleware with wrap_model_call and awrap_model_call hooks, composes them into a single middleware stack via internal composition functions, establishing an order where the first middleware becomes the outermost layer.
+**Composition Rule**: First in the list = outermost (highest priority for interception and response transformation). The factory collects middleware with wrap_model_call and awrap_model_call hooks, composes them into a single middleware stack via internal composition functions, establishing an order where the first middleware becomes the outermost layer. During graph construction, wrap_model_call and awrap_model_call handlers are composed separately; each handler in the list is wrapped individually with its middleware-specific trace policy before composition, establishing traceability of each middleware's contribution.
 
 ## Tracing and Observability
 

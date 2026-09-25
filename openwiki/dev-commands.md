@@ -3,9 +3,6 @@ type: "Developer Tools & Commands"
 title: "Development Commands and Local Setup"
 description: "Quick reference for uv, make, lint, test, and type-checking commands in the LangChain monorepo, including environment setup, pre-commit hooks, and testing workflows."
 tags: [development, build, testing, linting, typing, uv, make, pre-commit, local-setup]
-verified:
-  - by: openwiki/0.5.0
-    at: 2026-09-21T08:30:16.745Z
 sources:
   - id: openwiki-source-4d1645cb6317345817452838
     resource: repo://.pre-commit-config.yaml
@@ -23,7 +20,10 @@ sources:
     resource: repo://libs/Makefile
   - id: openwiki-source-a6e669bb11f217c6fbd06670
     resource: repo://libs/partners/anthropic/Makefile
-generated: { by: "openwiki/0.5.0", at: "2026-09-03T15:18:34.589Z" }
+generated: { by: "openwiki/0.5.0", at: "2026-09-25T14:07:13.637Z" }
+verified:
+  - by: openwiki/0.5.0
+    at: 2026-09-25T14:07:13.637Z
 ---
 
 ## Overview
@@ -384,6 +384,28 @@ Ensure you're using the same Python version and have all dependency groups insta
 python --version
 uv sync --all-groups
 pre-commit run --all-files
+```
+
+## Debugging and LangSmith Integration
+
+For live debugging during development, the Makefiles export unset environment variables to prevent accidental LangSmith tracing:
+
+```bash
+env \
+  -u LANGCHAIN_TRACING_V2 \
+  -u LANGCHAIN_API_KEY \
+  -u LANGSMITH_API_KEY \
+  -u LANGSMITH_TRACING \
+  -u LANGCHAIN_PROJECT \
+  uv run --group test pytest tests/unit_tests/
+```
+
+This ensures unit tests run in isolation without external dependencies. To enable debugging with LangSmith in integration tests, set these variables explicitly:
+
+```bash
+export LANGSMITH_API_KEY=your_key
+export LANGCHAIN_TRACING_V2=true
+make integration_tests
 ```
 
 ## Related Documentation

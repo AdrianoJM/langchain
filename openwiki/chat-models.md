@@ -1,11 +1,11 @@
 ---
 type: "Architecture"
 title: "Chat Model Interface and Lifecycle"
-description: "Document BaseChatModel protocol, input/output handling, streaming, and integration points with callbacks and model profiling."
-tags: [chat-models, llm-integration, streaming, structured-output, model-capabilities]
+description: "Document BaseChatModel protocol, input/output handling, streaming, model initialization via init_chat_model, and integration points with callbacks and model profiling."
+tags: [chat-models, llm-integration, streaming, structured-output, model-capabilities, model-initialization]
 verified:
   - by: openwiki/0.5.0
-    at: 2026-09-21T08:30:16.745Z
+    at: 2026-09-25T14:07:13.637Z
 sources:
   - id: openwiki-source-132f3183693cd9cf79d029a5
     resource: repo://libs/core/langchain_core/language_models/base.py
@@ -15,7 +15,9 @@ sources:
     resource: repo://libs/core/langchain_core/language_models/chat_models.py
   - id: openwiki-source-a0aef6917b7e1f4a06e6db95
     resource: repo://libs/core/langchain_core/language_models/model_profile.py
-generated: { by: "openwiki/0.5.0", at: "2026-09-03T15:18:34.589Z" }
+  - id: openwiki-source-c479d4fffee5cf62576699e4
+    resource: repo://libs/langchain_v1/langchain/chat_models/base.py
+generated: { by: "openwiki/0.5.0", at: "2026-09-25T14:07:13.637Z" }
 ---
 
 ## Overview
@@ -23,6 +25,8 @@ generated: { by: "openwiki/0.5.0", at: "2026-09-03T15:18:34.589Z" }
 The **chat model system** is the core interface for integrating large language models into LangChain applications. `BaseChatModel` is the abstract protocol that all chat model implementations inherit from. It defines the contract for synchronous and asynchronous invoke/streaming behavior, callback integration, rate limiting, structured output binding, and capability discovery via model profiles.
 
 Chat models convert conversational message history into AI responses, supporting both simple generation (`invoke`) and streaming output (`stream`). The framework unifies sync/async patterns, handles caching transparently, routes to streaming or non-streaming backends based on configuration and attached callbacks, and provides extension points for custom behavior via method overrides.
+
+Users typically instantiate chat models either **directly** (e.g., `ChatOpenAI(model="gpt-4")`) or via the **factory function `init_chat_model()`** which provides provider-agnostic model discovery and dynamic instantiation from unified model identifier strings.
 
 ## Core Interface: BaseChatModel
 
@@ -451,17 +455,202 @@ Subclasses must implement:
 | `_astream()` | Native async streaming | ✗ | Optional; defaults to running `_stream` in executor |
 | `bind_tools()` | Tool binding for structured output | ✗ | Required only if `with_structured_output()` is needed |
 
-## Model Initialization
+## Model Initialization: init_chat_model
 
-**Location**: `repo://libs/langchain_v1/langchain/chat_models/base.py` (v1 compat) and `langchain_core` partner packages
+**Location**: `repo://libs/langchain_v1/langchain/chat_models/base.py`
 
-Models are instantiated via:
+The `init_chat_model()` function provides a unified factory interface for instantiating chat models from any supported provider without requiring explicit imports. It handles provider discovery, dynamic module loading, parameter routing, and optional runtime configuration via LangChain's Runnable system.
 
-1. **Direct instantiation**: `ChatOpenAI(model="gpt-4", temperature=0)`
-2. **Factory function `init_chat_model()`**: Auto-detects provider and imports the class dynamically
-3. **Partner package exports**: Each provider (e.g., `langchain-openai`) exports a concrete model class
+### Function Signature and Overview
 
-The `init_chat_model()` function accepts a model name string (e.g., `"gpt-4"`, `"claude-3-sonnet"`) and optional `model_provider` to instantiate the correct class without explicit imports.
+```python
+def init_chat_model(
+    model: str | None = None,
+    *,
+    model_provider: str | None = None,
+    configurable_fields: Literal["any"] | list[str] | tuple[str, ...] | None = None,
+    config_prefix: str | None = None,
+    **kwargs: Any,
+) -> BaseChatModel | _ConfigurableModel
+```
+
+**Two main use cases**:
+
+1. **Fixed model**: Specify model upfront and get a ready-to-use `BaseChatModel`
+   ```python
+   model = init_chat_model("openai:gpt-4", temperature=0.7)
+   model.invoke("What is 2+2?")
+   ```
+
+2. **Configurable model**: Defer model/provider selection to runtime via config
+   ```python
+   model = init_chat_model(temperature=0.7)  # No model specified
+   model.invoke("What is 2+2?", config={"configurable": {"model": "gpt-4"}})
+   ```
+
+### Provider Identifier Format
+
+The `model` parameter accepts two formats:
+
+1. **Prefixed form** (preferred): `"provider:model_id"`
+   ```python
+   init_chat_model("openai:gpt-4")
+   init_chat_model("anthropic:claude-opus-4-7")
+   init_chat_model("google_vertexai:gemini-1.5-pro")
+   ```
+
+2. **Bare form** (inferred): `"model_id"` → provider inferred from model name prefix
+   ```python
+   init_chat_model("gpt-4")  # Inferred as openai
+   init_chat_model("claude-opus-4-7")  # Inferred as anthropic
+   init_chat_model("gemini-1.5-pro")  # Inferred as google_vertexai
+   ```
+
+The bare form is best-effort inference; prefer the prefixed form for stability.
+
+### Supported Providers
+
+**Built-in providers** (registry in `_BUILTIN_PROVIDERS`):
+
+- **`openai`**: OpenAI models (gpt-4, gpt-4o, o1, o3) — requires `langchain-openai`
+- **`anthropic`**: Anthropic Claude — requires `langchain-anthropic`
+- **`google_vertexai`**: Google Cloud Vertex AI — requires `langchain-google-vertexai`
+- **`google_genai`**: Google AI Studio (Gemini API) — requires `langchain-google-genai`
+- **`bedrock`**: AWS Bedrock (Amazon, Meta, Anthropic models) — requires `langchain-aws`
+- **`bedrock_converse`**: AWS Bedrock Converse API — requires `langchain-aws`
+- **`azure_openai`**: Azure OpenAI — requires `langchain-openai`
+- **`azure_ai`**: Azure AI Services — requires `langchain-azure-ai`
+- **`mistralai`**: Mistral AI — requires `langchain-mistralai`
+- **`cohere`**: Cohere models — requires `langchain-cohere`
+- **`groq`**: Groq models — requires `langchain-groq`
+- **`ollama`**: Local Ollama models — requires `langchain-ollama`
+- **`fireworks`**: Fireworks AI — requires `langchain-fireworks`
+- **`together`**: Together AI — requires `langchain-together`
+- **`huggingface`**: Hugging Face Inference — requires `langchain-huggingface`
+- **`deepseek`**: DeepSeek — requires `langchain-deepseek`
+- **`nvidia`**: NVIDIA AI endpoints — requires `langchain-nvidia-ai-endpoints`
+- **`xai`**: xAI Grok — requires `langchain-xai`
+- **`openrouter`**: OpenRouter — requires `langchain-openrouter`
+- **`perplexity`**: Perplexity AI — requires `langchain-perplexity`
+- **`upstage`**: Upstage Solar — requires `langchain-upstage`
+- **`litellm`**: LiteLLM proxy — requires `langchain-litellm`
+- **`ibm`**: IBM Watsonx — requires `langchain-ibm`
+- **`baseten`**: Baseten — requires `langchain-baseten`
+- **`meta`**: Meta AI — requires `langchain-meta`
+- **`langsmith`**: LangSmith Gateway — requires `langchain-openai`
+
+For unlisted providers, install the integration package and pass `model_provider` explicitly.
+
+### Model Name Inference
+
+When using bare model names (without provider prefix), `_attempt_infer_model_provider()` matches prefixes:
+
+```
+gpt-*, o1*, o3*, chatgpt*, text-davinci*  →  openai
+claude*                                    →  anthropic
+command*                                   →  cohere
+mistral*, mixtral*                        →  mistralai
+deepseek*                                 →  deepseek
+grok*                                     →  xai
+sonar*                                    →  perplexity
+solar*                                    →  upstage
+gemini*                                   →  google_vertexai (deprecated warning)
+amazon.*, anthropic.*, meta.*             →  bedrock
+accounts/fireworks*                       →  fireworks
+```
+
+### Model Parameters and Configuration
+
+All `**kwargs` passed to `init_chat_model()` are forwarded to the provider's model constructor. Common cross-provider kwargs:
+
+```python
+init_chat_model(
+    "openai:gpt-4",
+    temperature=0.7,           # Randomness (0-1)
+    max_tokens=500,            # Max output tokens
+    timeout=30,                # Request timeout (seconds)
+    max_retries=3,             # Retry attempts
+    rate_limiter=RateLimiter, # Rate limit requests
+    cache=InMemoryCache(),     # Cache responses
+)
+```
+
+Provider-specific kwargs vary (e.g., `openai_api_key`, `anthropic_api_url`). Refer to each provider's integration reference for supported parameters.
+
+### Provider Resolution and Dynamic Import
+
+The factory uses three-step resolution:
+
+1. **Provider Lookup**: `_parse_model()` extracts provider from prefixed model or infers it from bare name
+2. **Creator Retrieval**: `_get_chat_model_creator()` looks up the provider in `_BUILTIN_PROVIDERS` registry and returns a cached factory function
+3. **Dynamic Import**: `_import_module()` imports the provider package; raises ImportError with installation suggestion if missing
+4. **Instantiation**: The creator function (usually `_call` wrapper or custom initializer like `_init_langsmith`) calls the model class with forwarded kwargs
+
+```python
+# Example resolution flow for "openai:gpt-4"
+provider = "openai"
+class_name = "ChatOpenAI"
+module_path = "langchain_openai"
+# -> importlib.import_module("langchain_openai")
+# -> getattr(module, "ChatOpenAI")
+# -> ChatOpenAI(model="gpt-4", ...)
+```
+
+### Configurable Models and Runtime Switching
+
+When `configurable_fields` is not `None` or `model` is `None`, `init_chat_model()` returns a `_ConfigurableModel` wrapper instead of a direct `BaseChatModel`. This allows deferring model selection to runtime:
+
+```python
+# No model or fields specified → fully configurable
+model = init_chat_model(temperature=0.7)
+
+# Use at runtime with config
+model.invoke(
+    "What is AI?",
+    config={
+        "configurable": {
+            "model": "gpt-4",
+            "model_provider": "openai"
+        }
+    }
+)
+```
+
+**Configuration options**:
+
+- **`configurable_fields`**:
+  - `None` (default if model specified): No runtime configuration; fixed model
+  - `"any"`: All fields configurable at runtime (**security risk** — allows api_key override)
+  - `["model", "temperature"]`: Only specified fields configurable
+
+- **`config_prefix`**: Optional prefix for configuration keys (useful with multiple configurable models)
+  ```python
+  model1 = init_chat_model(configurable_fields="any", config_prefix="llm1_")
+  model2 = init_chat_model(configurable_fields="any", config_prefix="llm2_")
+  
+  # Use with prefixed config keys
+  result = chain.invoke(input, config={
+      "configurable": {
+          "llm1_model": "gpt-4",
+          "llm2_model": "claude-opus"
+      }
+  })
+  ```
+
+### Declarative Methods on Configurable Models
+
+Methods like `bind_tools()` and `with_structured_output()` are queued on configurable models and applied when the actual model is instantiated at invoke time:
+
+```python
+model = init_chat_model(configurable_fields="any")
+model_with_tools = model.bind_tools([MyTool])
+
+# Queued declarative operations are applied when model is instantiated
+result = model_with_tools.invoke(
+    "What's the weather?",
+    config={"configurable": {"model": "gpt-4"}}
+)
+```
 
 ## Example: Custom Chat Model
 
@@ -555,8 +744,8 @@ result = structured_model.invoke("What is 2+2?")  # -> Answer(text="4", confiden
 from langchain_core.caches import InMemoryCache
 from langchain_core.rate_limiters import InMemoryRateLimiter
 
-model = ChatOpenAI(
-    model="gpt-4",
+model = init_chat_model(
+    "gpt-4",
     cache=InMemoryCache(),  # Cache results
     rate_limiter=InMemoryRateLimiter(requests_per_second=10)  # Limit requests
 )
@@ -569,11 +758,63 @@ result2 = model.invoke("Hello")  # Cached, no API call
 ### Conditional Streaming
 
 ```python
-model_with_fallback = ChatOpenAI().with_fallbacks([ChatAnthropic()])
+model_with_fallback = init_chat_model("gpt-4").with_fallbacks([init_chat_model("claude-opus")])
 
 # Use streaming only when a handler requests it
 config = {"callbacks": [MyStreamingHandler()]}
 model_with_fallback.invoke("Prompt", config=config)
+```
+
+### Dynamic Provider Selection with init_chat_model
+
+```python
+from langchain.chat_models import init_chat_model
+import os
+
+# Read provider from environment
+provider = os.getenv("LLM_PROVIDER", "openai")
+model = os.getenv("LLM_MODEL", "gpt-4")
+
+# Use provider:model format or separate parameters
+llm = init_chat_model(f"{provider}:{model}", temperature=0.5)
+
+# Or use separate parameters for flexibility
+llm = init_chat_model(model, model_provider=provider, temperature=0.5)
+```
+
+### Configurable Multi-Model Chain
+
+```python
+from langchain.chat_models import init_chat_model
+from langchain_core.runnables import RunnablePassthrough
+
+# Create two independently configurable models
+classifier = init_chat_model(
+    configurable_fields=["model", "model_provider"],
+    config_prefix="classifier"
+)
+
+resolver = init_chat_model(
+    configurable_fields=["model", "model_provider"],
+    config_prefix="resolver"
+)
+
+chain = (
+    RunnablePassthrough()
+    | {"classification": classifier, "resolution": resolver}
+)
+
+result = chain.invoke(
+    "Classify and resolve this issue",
+    config={
+        "configurable": {
+            "classifier_model": "gpt-4",
+            "classifier_model_provider": "openai",
+            "resolver_model": "claude-opus-4-7",
+            "resolver_model_provider": "anthropic"
+        }
+    }
+)
 ```
 
 ## Key Invariants and Guarantees
@@ -593,3 +834,7 @@ model_with_fallback.invoke("Prompt", config=config)
 7. **Response metadata**: Each generation accumulates metadata (tokens, finish_reason, etc.) in `message.response_metadata`.
 
 8. **Error handling**: Exceptions during generation trigger `on_llm_error` and propagate to the caller; error metadata is extracted from HTTP responses if available.
+
+9. **Provider isolation**: Dynamic imports isolate provider dependencies; if a provider package is not installed, only that provider fails with a helpful ImportError; other providers remain available.
+
+10. **Configuration stability**: The `configurable_fields` parameter ensures only intended fields can be overridden at runtime, preventing accidental credential leaks or unintended behavior changes.

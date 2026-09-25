@@ -1,18 +1,20 @@
 ---
 type: "Reference"
-title: "AutoStrategy (recommended)"
-openwiki_generated: true
+title: "Structured Output and Tool Binding"
+description: "Constrain LLM responses to specific JSON schemas using tool calling, provider-native APIs, or automatic strategy selection; includes parsing, validation, and error handling."
+tags: ["structured-output", "schema-binding", "response-format", "tool-strategy", "provider-strategy", "validation"]
 verified:
   - by: openwiki/0.5.0
-    at: 2026-09-21T08:30:16.745Z
+    at: 2026-09-25T14:07:13.637Z
 sources:
   - id: openwiki-source-71e882e1ac9757ea8e959a7c
     resource: repo://libs/langchain_v1/langchain/agents/factory.py
+  - id: openwiki-source-03e8ca0eebe37feda8566793
+    resource: repo://libs/langchain_v1/langchain/agents/middleware/types.py
   - id: openwiki-source-ec30ab6256dd50cc670919f6
     resource: repo://libs/langchain_v1/langchain/agents/structured_output.py
-generated: { by: "openwiki/0.5.0", at: "2026-09-03T15:18:34.589Z" }
+generated: { by: "openwiki/0.5.0", at: "2026-09-25T14:07:13.637Z" }
 ---
-
 
 ## Overview
 
@@ -340,6 +342,14 @@ The agent state includes structured output handling via:
 - **messages**: Includes tool calls and tool messages from structured output invocation
 - **structured_response**: Holds the parsed schema instance (set when output is valid, cleared on error retry)
 
+### State Management
+
+The `structured_response` field is stored in agent state alongside messages:
+
+- When structured output parsing succeeds, `structured_response` is set to the parsed value
+- When a ToolStrategy validation error triggers a retry, `structured_response` is cleared (omitted from state) to avoid stale values from previous checkpointed turns
+- The raw schema is passed to middleware via `ModelRequest.response_format` field, allowing middleware to inspect or narrow the response format before model invocation
+
 ### Lifecycle Events
 
 ```
@@ -423,6 +433,7 @@ agent = create_agent(
 
 ## See Also
 
-- [Agent Factory](/openwiki/agent-factory.md): Entry point for creating agents; handles schema registration and strategy binding
-- [Agent Execution Flow](/openwiki/agent-execution.md): Runtime loop where structured output is parsed and validated
-- [LangChain Structured Output Documentation](https://python.langchain.com/docs/guides/structured_output/)
+- [Chat Models](/openwiki/chat-models.md): Language models that support structured output via `with_structured_output()`
+- [Composability](/openwiki/composability.md): Middleware integration patterns with structured output
+- [Middleware](/openwiki/middleware.md): Hook system for inspecting and modifying schema formats
+- [Tools](/openwiki/tools.md): Tool calling as underlying mechanism for ToolStrategy

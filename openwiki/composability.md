@@ -5,7 +5,7 @@ description: "How Runnable components compose through LCEL operators, creating r
 tags: ["composability", "LCEL", "runnables", "chaining", "operators"]
 verified:
   - by: openwiki/0.5.0
-    at: 2026-09-21T08:30:16.745Z
+    at: 2026-09-25T14:07:13.637Z
 sources:
   - id: openwiki-source-a1981e868973f6fd7f71e12e
     resource: repo://libs/core/langchain_core/runnables/base.py
