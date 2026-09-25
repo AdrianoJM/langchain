@@ -41,6 +41,9 @@ sources:
   - id: openwiki-source-48ce5ee900993294d349b4e8
     resource: repo://libs/standard-tests/langchain_tests/__init__.py
 generated: { by: "openwiki/0.5.0", at: "2026-09-21T08:30:16.745Z" }
+verified:
+  - by: openwiki/0.5.0
+    at: 2026-09-25T15:19:06.430Z
 ---
 
 ## Welcome to LangChain Development
